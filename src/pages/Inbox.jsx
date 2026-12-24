@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { ease } from '../components/motion.jsx'
+import { notify } from '../components/Toaster.jsx'
 import { Chip, Search, primary, quiet } from '../components/app.jsx'
 import { Avatar, Icon, icons } from '../components/ui.jsx'
 import { categories, categoryById } from '../data/categories.js'
@@ -44,16 +45,17 @@ function Row({ email, active, onClick }) {
 
 function Draft({ text }) {
   const [draft, setDraft] = useState(text)
-  const [note, setNote] = useState('')
-  const copy = () => navigator.clipboard.writeText(draft).then(() => setNote('Copied'), () => setNote('Select the text and copy it'))
+  const copy = () => navigator.clipboard.writeText(draft).then(
+    () => notify({ variant: 'success', title: 'Reply copied', message: 'Paste it in Gmail and check it before you send it.' }),
+    () => notify({ variant: 'error', title: 'The reply was not copied', message: 'Please select the text and copy it yourself.' }),
+  )
   return (
     <section className="mt-6 rounded-[18px] border border-line bg-paper p-5 shadow-[0_6px_18px_-10px_rgb(15_15_15/0.18)]">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="draft" className="flex items-center gap-1.5 rounded-[7px] bg-green-tint px-2 py-0.5 text-[12px] leading-[18px] font-medium text-green"><Icon path={icons.spark} className="size-3.5" />Draft reply</label>
-        <span role="status" className="ml-auto text-[13px] text-mute">{note}</span>
         <button type="button" onClick={copy} className={primary}><Icon path={icons.copy} />Copy</button>
       </div>
-      <textarea id="draft" value={draft} onChange={(e) => { setDraft(e.target.value); setNote('') }} className="mt-3 field-sizing-content min-h-32 w-full resize-none bg-transparent text-[15px] leading-6 outline-none max-lg:text-base" />
+      <textarea id="draft" value={draft} onChange={(e) => setDraft(e.target.value)} className="mt-3 field-sizing-content min-h-32 w-full resize-none bg-transparent text-[15px] leading-6 outline-none max-lg:text-base" />
       <p className="mt-2 text-[13px] leading-[18px] text-mute">Check it and fill any [gaps]. ARCMAIL never sends it for you.</p>
     </section>
   )
@@ -61,7 +63,8 @@ function Draft({ text }) {
 
 function Reader({ email, onMove, onDone, onBack }) {
   return (
-    <article className="px-5 pt-3 pb-10 lg:p-7">
+    <article className="px-5 pt-3 pb-32 lg:px-7 lg:pt-7">
+      {/* The space at the end keeps the buttons above a toast. */}
       <button type="button" onClick={onBack} className="-ml-1 mb-3 flex h-11 items-center gap-1 text-[14px] text-soft lg:hidden">
         <Icon path={icons.back} />Back to list
       </button>

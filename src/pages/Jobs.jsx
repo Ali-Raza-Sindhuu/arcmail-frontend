@@ -51,7 +51,8 @@ function Detail({ job, onMove, onRemove, onBack }) {
   const [asking, setAsking] = useState(false)
   const facts = [[icons.pin, job.location], [icons.laptop, typeName[job.work_type]], [icons.coin, job.salary], [icons.clock, `Applied ${job.appliedWhen}`]].filter(([, text]) => text)
   return (
-    <article className="px-5 pt-3 pb-10 lg:p-7">
+    <article className="px-5 pt-3 pb-32 lg:px-7 lg:pt-7">
+      {/* The space at the end keeps the buttons above a toast. */}
       <button type="button" onClick={onBack} className="-ml-1 mb-2 flex h-11 items-center gap-1 text-[14px] text-soft lg:hidden"><Icon path={icons.back} />Back to list</button>
       <div className="flex items-start gap-4">
         <Avatar name={job.company} className="size-14 rounded-[16px] text-[22px]" />

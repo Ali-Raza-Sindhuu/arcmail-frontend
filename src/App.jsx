@@ -6,6 +6,7 @@ import Overview from './pages/Overview.jsx'
 import Inbox from './pages/Inbox.jsx'
 import Jobs from './pages/Jobs.jsx'
 import AppShell from './components/AppShell.jsx'
+import Toaster from './components/Toaster.jsx'
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      <Toaster />
     </MotionConfig>
   )
 }

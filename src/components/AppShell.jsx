@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { categoryById } from '../data/categories.js'
 import { api, runAgent } from '../lib/api.js'
 import { count, describe, views } from '../lib/inbox.js'
-import { describeJob } from '../lib/jobs.js'
+import { describeJob, stageById } from '../lib/jobs.js'
+import { clearToasts, notify } from './Toaster.jsx'
 import { primary } from './app.jsx'
 import { Avatar, Icon, LogoTile, icons } from './ui.jsx'
 
@@ -13,6 +15,7 @@ const pages = [
 ]
 const EVERY = 5 * 60_000
 const AFTER_ERROR = 30 * 60_000
+const nameOf = (job) => (job.role ? `${job.role}, ${job.company}` : job.company)
 
 /* The frame around every signed-in page. It holds the emails and jobs, so changes carry between pages. */
 export default function AppShell() {
@@ -20,22 +23,18 @@ export default function AppShell() {
   const [user, setUser] = useState(null)
   const [mail, setMail] = useState([])
   const [work, setWork] = useState([])
+  // Why the first loading failed. Everything after that is said in a toast.
   const [problem, setProblem] = useState('')
-  // Good news to show for a while, such as new emails.
-  const [notice, setNotice] = useState(null)
   // What the agent is doing now, or null when it is not working.
   const [step, setStep] = useState(null)
   const [auto, setAutoState] = useState(false)
   // When the last automatic check ended, and if it worked.
   const [checked, setChecked] = useState(null)
   const running = useRef(false)
+  // The emails and jobs from before the news toast that is still open.
+  const seen = useRef(null)
   const emails = useMemo(() => mail.map(describe), [mail])
   const jobs = useMemo(() => work.map(describeJob), [work])
-
-  const fail = useCallback((error) => {
-    if (error.status === 401) navigate('/signin', { replace: true })
-    else setProblem(error.message)
-  }, [navigate])
 
   const refresh = useCallback(async () => {
     const [me, list, applications] = await Promise.all([api('/auth/me'), api('/emails'), api('/jobs')])
@@ -50,17 +49,19 @@ export default function AppShell() {
     try {
       await refresh()
     } catch (error) {
-      fail(error)
+      if (error.status === 401) navigate('/signin', { replace: true })
+      else setProblem(error.message)
     }
-  }, [fail, refresh])
+  }, [navigate, refresh])
   useEffect(() => { load() }, [load])
+  // Messages about these pages leave together with them.
+  useEffect(() => clearToasts, [])
 
-  // Short news leaves by itself. News with a link stays until it is closed.
-  useEffect(() => {
-    if (!notice || notice.to) return
-    const timer = setTimeout(() => setNotice(null), 8000)
-    return () => clearTimeout(timer)
-  }, [notice])
+  const fail = (error, toast) => {
+    if (error.status === 401) navigate('/signin', { replace: true })
+    else notify({ variant: 'error', message: error.message, ...toast })
+  }
+  const show = (to) => ({ label: 'Show', onClick: () => navigate(to) })
 
   const autoKey = user && `arcmail-auto-${user.id}`
   useEffect(() => { if (autoKey) setAutoState(localStorage.getItem(autoKey) === 'on') }, [autoKey])
@@ -70,34 +71,43 @@ export default function AppShell() {
     setChecked(null)
   }
 
-  // Show the change at once, then keep what the server saved, or undo it if saving failed.
-  const save = async (put, before, next, request) => {
-    setProblem('')
+  // Show the change at once, then keep what the server saved, or take it back if saving failed.
+  const save = async (path, setAll, before, next, patch) => {
+    const put = (item) => setAll((all) => all.map((x) => (x.id === before.id ? item : x)))
     put(next)
     try {
-      put(await request())
+      const saved = await api(`${path}/${before.id}`, { method: 'PATCH', body: patch })
+      put(saved)
+      return saved
     } catch (error) {
       put(before)
-      fail(error)
+      fail(error, { title: 'Your change was not saved' })
     }
   }
-  const change = (id, patch) => {
+  const saidWithUndo = (title, message, undo) => notify({ variant: 'success', title, message, action: { label: 'Undo', onClick: undo } })
+  const change = async (id, patch) => {
     const before = mail.find((e) => e.id === id)
     const { category, ...rest } = patch
     const next = { ...before, ...rest, reading: category ? { ...before.reading, category } : before.reading }
-    return save((e) => setMail((all) => all.map((x) => (x.id === id ? e : x))), before, next, () => api(`/emails/${id}`, { method: 'PATCH', body: patch }))
+    const saved = await save('/emails', setMail, before, next, patch)
+    if (!saved) return
+    const title = category ? `Moved to ${categoryById[category].name}` : saved.done ? 'Marked as done' : 'Back in your list'
+    const old = category ? { category: before.reading.category } : { done: before.done }
+    saidWithUndo(title, before.subject, () => save('/emails', setMail, saved, before, old))
   }
-  const moveJob = (id, status) => {
+  const moveJob = async (id, status) => {
     const before = work.find((j) => j.id === id)
-    return save((j) => setWork((all) => all.map((x) => (x.id === id ? j : x))), before, { ...before, status }, () => api(`/jobs/${id}`, { method: 'PATCH', body: { status } }))
+    const saved = await save('/jobs', setWork, before, { ...before, status }, { status })
+    if (saved) saidWithUndo(`Moved to ${stageById[status].name}`, nameOf(before), () => save('/jobs', setWork, saved, before, { status: before.status }))
   }
   const removeJob = async (id) => {
-    setProblem('')
+    const job = work.find((j) => j.id === id)
     try {
       await api(`/jobs/${id}`, { method: 'DELETE' })
       setWork((all) => all.filter((j) => j.id !== id))
+      notify({ variant: 'success', title: 'Removed from your list', message: nameOf(job) })
     } catch (error) {
-      fail(error)
+      fail(error, { title: 'The job was not removed' })
     }
   }
 
@@ -107,8 +117,7 @@ export default function AppShell() {
     if (running.current) return true
     running.current = true
     if (!quietly) {
-      setProblem('')
-      setNotice(null)
+      clearToasts()
       setStep({ step: 'start' })
     }
     const onStep = (now) => { if (!quietly || now.total || now.seconds) setStep(now) }
@@ -118,29 +127,39 @@ export default function AppShell() {
     const now = await refresh().catch((e) => { error ??= e })
     running.current = false
     setStep(null)
-    if (error && (error.status === 401 || !quietly)) fail(error)
+    if (error && (error.status === 401 || !quietly)) fail(error, error.busy ? { variant: 'warning', title: 'I am already working', message: 'Please wait until I am done, then try again.' } : { title: 'I could not finish', stay: true })
     return error ? Boolean(error.busy) : now
   }
 
   const report = (now, quietly) => {
     if (!now.list) return
-    const known = new Set(mail.filter((e) => e.reading).map((e) => e.id))
+    const old = seen.current ?? { mail, work }
+    const known = new Set(old.mail.filter((e) => e.reading).map((e) => e.id))
     // The first reading has its own report on the dashboard.
     if (!known.size) return
     const fresh = now.list.filter((e) => e.reading && !known.has(e.id))
-    const needed = fresh.filter((e) => e.reading.needs_action).length
-    const news = now.applications.filter((j) => j.updated_at !== work.find((w) => w.id === j.id)?.updated_at).length
-    const parts = [
-      fresh.length && `${count(fresh.length, 'new email')}, ${needed ? `${needed} ${needed === 1 ? 'needs' : 'need'} you` : 'nothing to do'}`,
-      work.length && news && `${count(news, 'job')} updated`,
-    ].filter(Boolean)
-    if (parts.length) setNotice({ text: `${parts.join('. ')}.`, to: fresh.length ? (needed ? '/inbox?view=reply' : '/inbox') : '/jobs' })
-    else if (!quietly) setNotice({ text: 'No new emails.' })
+    const needed = fresh.filter((e) => !e.done && e.reading.needs_action).length
+    const updated = old.work.length && now.applications.filter((j) => j.updated_at !== old.work.find((w) => w.id === j.id)?.updated_at).length
+    const jobNews = `${count(updated, 'job')} updated`
+    // News can come while nobody is looking, so one toast stays and adds it up until it is closed.
+    const news = (toast) => {
+      seen.current = old
+      notify({ id: 'news', stay: true, onClose: () => { seen.current = null }, ...toast })
+    }
+    if (fresh.length) {
+      const needs = needed ? `${needed} ${needed === 1 ? 'needs' : 'need'} you.` : 'Nothing to do.'
+      news({ title: count(fresh.length, 'new email'), message: updated ? `${needs} ${jobNews}.` : needs, action: show(needed ? '/inbox?view=reply' : '/inbox') })
+    } else if (updated) news({ title: jobNews, action: show('/jobs') })
+    else if (!quietly) notify({ title: 'No new emails' })
   }
 
   const startAgent = async (again = false) => {
+    const all = again || !mail.some((e) => e.reading)
     const now = await agent((onStep) => runAgent('/agent/run', { again }, onStep))
-    if (!again) report(now)
+    if (!all || !now.list) return report(now)
+    const read = now.list.filter((e) => e.reading)
+    const todo = read.filter((e) => !e.done && e.reading.needs_action).length
+    notify({ variant: 'success', title: `I have read ${count(read.length, 'email')}`, message: todo ? `${count(todo, 'thing')} to do.` : 'You have nothing to do.' })
   }
 
   const startJobs = async (older = false) => {
@@ -148,7 +167,10 @@ export default function AppShell() {
     const now = await agent((onStep) => runAgent('/jobs/run', { older }, (s) => { total = s.total ?? total; onStep(s) }))
     if (!now.applications) return
     const added = now.applications.length - work.length
-    setNotice({ text: added > 0 ? `${count(added, 'job')} added.` : total ? 'I read the emails, but found no new jobs.' : older ? 'There are no older job emails left.' : 'No new job emails.' })
+    if (added > 0) notify({ variant: 'success', title: `${count(added, 'job')} added` })
+    else if (!now.applications.length) notify({ title: 'I found no jobs', message: total ? `I read ${count(total, 'email')}. None is about a job you applied for.` : 'There are no job emails to read.' })
+    else if (total) notify({ title: 'No new jobs', message: 'I read the emails. The jobs you have are up to date.' })
+    else notify({ title: older ? 'No older job emails left' : 'No new job emails' })
   }
 
   /* New mail: the same two agents, asking only for what is new. Without new emails the AI is not used. */
@@ -176,15 +198,15 @@ export default function AppShell() {
   }, [auto, gmailOpen])
 
   const disconnect = async () => {
-    setProblem('')
-    setNotice(null)
+    clearToasts()
     try {
       const { revoked } = await api('/gmail/disconnect', { method: 'POST' })
       setAuto(false)
       await refresh()
-      if (!revoked) setProblem('Your emails and jobs are deleted here, but Google did not confirm. Remove ARCMAIL at myaccount.google.com/connections.')
+      if (revoked) notify({ variant: 'success', title: 'Gmail is disconnected', message: 'Your emails and jobs are deleted here. You see the sample emails again.' })
+      else notify({ variant: 'warning', title: 'Google did not confirm', message: 'Your emails and jobs are deleted here, but please remove ARCMAIL at myaccount.google.com/connections.', stay: true })
     } catch (error) {
-      fail(error)
+      fail(error, { title: 'That did not work' })
     }
   }
 
@@ -193,7 +215,7 @@ export default function AppShell() {
       await api('/auth/signout', { method: 'POST' })
       navigate('/signin', { replace: true })
     } catch (error) {
-      fail(error)
+      fail(error, { title: 'You are not signed out' })
     }
   }
 
@@ -234,13 +256,6 @@ export default function AppShell() {
         </div>
       </aside>
       <Outlet context={{ user, emails, jobs, change, moveJob, removeJob, step, startAgent, startJobs, disconnect, auto, setAuto, checked }} />
-      {(problem || notice) && (
-        <div role={problem ? 'alert' : 'status'} className={`fixed bottom-5 left-1/2 z-30 flex w-max max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-4 rounded-[18px] px-5 py-3 text-[14px] shadow-float ${problem ? 'bg-red-tint text-red' : 'bg-ink text-white'}`}>
-          {problem || notice.text}
-          {!problem && notice.to && <Link to={notice.to} onClick={() => setNotice(null)} className="font-semibold underline underline-offset-4">Show</Link>}
-          <button type="button" onClick={() => { setProblem(''); setNotice(null) }} className="font-semibold">Close</button>
-        </div>
-      )}
     </div>
   )
 }

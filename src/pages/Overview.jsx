@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import Briefing from '../components/Briefing.jsx'
+import { notify } from '../components/Toaster.jsx'
 import { card, primary, quiet } from '../components/app.jsx'
 import { ease } from '../components/motion.jsx'
 import { Avatar, GmailMark, Icon, icons } from '../components/ui.jsx'
@@ -196,12 +197,14 @@ function JobsCard({ jobs }) {
 }
 
 /* What to say when Google sends the user back here. */
+const failed = 'Gmail is not connected'
 const answers = {
-  denied: 'Gmail was not connected, because the access was not allowed.',
-  noscope: 'Gmail was not connected. Please try again and tick the box that lets ARCMAIL read your emails.',
-  expired: 'The Google login took too long or was opened twice. Please try again.',
-  failed: 'Google did not finish the login. Please try again.',
-  setup: 'The Google keys are missing in backend/.env.',
+  connected: { variant: 'success', title: 'Gmail is connected', message: 'I can only read your emails. I never send or delete anything.' },
+  denied: { variant: 'warning', title: failed, message: 'The access was not allowed.' },
+  noscope: { variant: 'warning', title: failed, message: 'Please try again and tick the box that lets ARCMAIL read your emails.' },
+  expired: { variant: 'warning', title: failed, message: 'The Google login took too long or was opened twice. Please try again.' },
+  failed: { variant: 'error', title: failed, message: 'Google did not finish the login. Please try again.' },
+  setup: { variant: 'error', title: failed, message: 'The Google keys are missing in backend/.env.' },
 }
 
 function AutoCheck({ auto, setAuto, checked }) {
@@ -246,8 +249,15 @@ export default function Overview() {
   const { user, emails: all, jobs, change, step, startAgent, disconnect, auto, setAuto, checked } = useOutletContext()
   const { gmail } = user
   const connected = gmail && (gmail.active ? `Connected to ${gmail.address}` : `Google ended the access to ${gmail.address}. Please connect again.`)
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   useEffect(() => { document.title = 'Dashboard | ARCMAIL' }, [])
+  const answer = answers[params.get('gmail')]
+  useEffect(() => {
+    if (!answer) return
+    notify(answer)
+    // Out of the address, so a reload does not say it again.
+    setParams({}, { replace: true })
+  }, [answer, setParams])
 
   const emails = all.filter((e) => e.read)
   const open = emails.filter((e) => !e.done)
@@ -262,7 +272,7 @@ export default function Overview() {
         <div className="min-w-0">
           <h1 className="text-[32px] leading-[1.1] font-medium tracking-[-0.045em] sm:text-[42px]">{greeting()}, {user.name.split(' ')[0]}</h1>
           <p role="status" className="mt-2 max-w-[60ch] text-[15px] leading-[22px] text-mute">
-            {connected || answers[params.get('gmail')] || 'These are sample emails. Connect Gmail to see your last 30. ARCMAIL sends the sender, subject and a short preview of each one to Groq, the AI service, when you start the agent.'}
+            {connected || 'These are sample emails. Connect Gmail to see your last 30. ARCMAIL sends the sender, subject and a short preview of each one to Groq, the AI service, when you start the agent.'}
           </p>
         </div>
         <GmailControl gmail={gmail} busy={Boolean(step)} started={emails.length > 0} disconnect={disconnect} auto={auto} setAuto={setAuto} checked={checked} />

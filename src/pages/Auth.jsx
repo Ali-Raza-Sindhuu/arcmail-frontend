@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthPanel from '../components/AuthPanel.jsx'
+import { clearToasts, notify } from '../components/Toaster.jsx'
 import { ease } from '../components/motion.jsx'
 import { api } from '../lib/api.js'
 import { LogoTile } from '../components/ui.jsx'
@@ -62,7 +63,6 @@ export default function Auth({ mode }) {
   const [values, setValues] = useState({ name: '', email: '', password: '' })
   const [errors, setErrors] = useState({})
   const [shown, setShown] = useState(false)
-  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const text = copy[mode]
   const navigate = useNavigate()
@@ -71,7 +71,6 @@ export default function Auth({ mode }) {
     document.title = `${mode === 'signin' ? 'Sign in' : 'Sign up'} | ARCMAIL`
     window.scrollTo(0, 0)
     setErrors({})
-    setNotice('')
   }, [mode])
 
   const field = (name) => ({
@@ -86,7 +85,7 @@ export default function Auth({ mode }) {
 
   const submit = async (e) => {
     e.preventDefault()
-    setNotice('')
+    clearToasts()
     // Read from the form, not state: Chrome can fill saved logins without telling React.
     const form = e.currentTarget.elements
     const data = { name: form.name?.value ?? '', email: form.email.value.trim(), password: form.password.value }
@@ -95,12 +94,15 @@ export default function Auth({ mode }) {
     const first = Object.keys(found)[0]
     if (first) return form[first].focus()
     const { name, ...login } = data
+    // On a phone the keyboard would cover the toast.
+    if (window.matchMedia('(pointer: coarse)').matches) document.activeElement?.blur()
     setBusy(true)
     try {
-      await api(`/auth/${mode}`, { method: 'POST', body: mode === 'signup' ? data : { ...login, remember: form.remember.checked } })
+      const user = await api(`/auth/${mode}`, { method: 'POST', body: mode === 'signup' ? data : { ...login, remember: form.remember.checked } })
+      notify({ variant: 'success', ...(mode === 'signup' ? { title: 'Your account is ready', message: 'You see sample emails until you connect Gmail.' } : { title: `Welcome back, ${user.name.split(' ')[0]}` }) })
       navigate('/dashboard')
     } catch (error) {
-      setNotice(error.message)
+      notify({ variant: 'error', title: mode === 'signup' ? 'Your account was not created' : 'You are not signed in', message: error.message })
       setBusy(false)
     }
   }
@@ -113,7 +115,7 @@ export default function Auth({ mode }) {
           <h1 className="mt-3.5 text-center text-[20px] leading-7 font-semibold tracking-[-0.01em]">{text.title}</h1>
           <p className="mt-1 text-center text-[13px] leading-5 text-mute">{text.intro}</p>
 
-          <button type="button" onClick={() => setNotice('Google sign-in needs the Google keys first. Please use your email for now.')} className="relative mt-5 h-11 w-full rounded-lg border border-edge bg-paper text-[14px] font-medium transition-colors hover:border-ink hover:bg-page">
+          <button type="button" onClick={() => notify({ variant: 'warning', title: 'Google sign-in is not ready yet', message: 'Please use your email and a password for now.' })} className="relative mt-5 h-11 w-full rounded-lg border border-edge bg-paper text-[14px] font-medium transition-colors hover:border-ink hover:bg-page">
             <span className="absolute top-1/2 left-2 grid size-7 -translate-y-1/2 place-items-center rounded-md bg-white"><GoogleMark /></span>
             Continue with Google
           </button>
@@ -153,11 +155,10 @@ export default function Auth({ mode }) {
                 <label className="flex cursor-pointer items-center gap-2 text-mute">
                   <input type="checkbox" name="remember" defaultChecked className="size-3.5 cursor-pointer accent-ink" />Remember me
                 </label>
-                <button type="button" onClick={() => setNotice('Password reset is not ready yet.')} className="font-medium underline-offset-4 hover:underline">Forgot password?</button>
+                <button type="button" onClick={() => notify({ variant: 'warning', title: 'Password reset is not ready yet' })} className="font-medium underline-offset-4 hover:underline">Forgot password?</button>
               </div>
             )}
             <button type="submit" disabled={busy} className="mt-4 disabled:opacity-60 h-9 w-full rounded-md bg-ink text-[13px] font-medium text-white transition-colors hover:bg-[#2b2b2b] max-lg:h-11">{busy ? 'Please wait' : text.submit}</button>
-            {notice && <p role="alert" className="mt-3 text-center text-[13px] leading-[18px] text-soft">{notice}</p>}
           </form>
 
           <p className="mt-5 text-center text-[13px] leading-[18px] text-mute">
