@@ -1,6 +1,6 @@
 # ARCMAIL frontend
 
-React, Vite and Tailwind CSS.
+React, Vite and Tailwind CSS. Live at https://arcmail-frontend.vercel.app
 
     npm install
     npm run dev
