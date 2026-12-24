@@ -36,6 +36,7 @@ export const icons = {
   refresh: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4',
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   plus: 'M12 6v12M6 12h12',
+  send: 'M12 19V5M6 11l6-6 6 6',
 }
 
 const tints = ['bg-[#fde3cd] text-[#8a3f05]', 'bg-[#fbdbe8] text-[#94205a]', 'bg-violet-tint text-violet', 'bg-green-tint text-green', 'bg-[#dfe7fb] text-[#2b4ba3]', 'bg-well text-soft']

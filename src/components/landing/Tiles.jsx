@@ -1,10 +1,12 @@
 const SIZE = 55.5 // px on the 1536px canvas
+const LAYERS = 8
 const hex = { orange: [249, 140, 66], pink: [250, 92, 158], purple: [150, 110, 245] }
 
-/* Soft colored squares. Each blob is [color, x, y, width, height], in canvas px from the top left. */
+/* Soft colored squares. Each blob is [color, x, y, width, height], in canvas px from the top left.
+   Squares that shimmer together share a layer: one animation for every square kept the browser too busy to scroll smoothly. */
 export default function Tiles({ rows, blobs, className = '' }) {
   const columns = 28
-  const cells = []
+  const layers = Array.from({ length: LAYERS }, () => [])
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < columns; c++) {
       const x = (c + 0.5) * SIZE
@@ -19,15 +21,14 @@ export default function Tiles({ rows, blobs, className = '' }) {
       const alpha = Math.min(0.78, strength * 0.8)
       if (alpha < 0.03) continue
       const rgb = mix.map((v) => Math.round(v / strength)).join(' ')
-      cells.push(
+      layers[Math.floor((((c * 0.32 + r * 0.5) % 5) / 5) * LAYERS)].push(
         <span
           key={`${r}-${c}`}
-          className="absolute animate-tile rounded-[0.55rem] motion-reduce:animate-none"
+          className="absolute rounded-[0.55rem]"
           style={{
             left: `${(c * SIZE) / 16}rem`, top: `${(r * SIZE) / 16}rem`, width: `${(SIZE - 4.5) / 16}rem`, height: `${(SIZE - 4.5) / 16}rem`,
             background: `linear-gradient(rgb(${rgb} / ${alpha * 0.72}) 48%, rgb(${rgb} / ${alpha}) 52%)`,
             boxShadow: `inset 0 0 0 1px rgb(${rgb} / ${alpha * 0.55})`,
-            animationDelay: `${-((c * 0.32 + r * 0.5) % 5)}s`,
           }}
         />,
       )
@@ -35,7 +36,7 @@ export default function Tiles({ rows, blobs, className = '' }) {
   }
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute left-1/2 -translate-x-1/2 ${className}`} style={{ width: `${(columns * SIZE) / 16}rem`, height: `${(rows * SIZE) / 16}rem` }}>
-      {cells}
+      {layers.map((cells, i) => <div key={i} className="absolute inset-0 animate-tile motion-reduce:animate-none" style={{ animationDelay: `${(-5 * i) / LAYERS}s` }}>{cells}</div>)}
     </div>
   )
 }

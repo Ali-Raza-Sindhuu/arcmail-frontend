@@ -6,7 +6,7 @@ import 'lenis/dist/lenis.css'
 export default function SmoothScroll() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const lenis = new Lenis({ autoRaf: true, lerp: 0.09 })
+    const lenis = new Lenis({ autoRaf: true, lerp: 0.09, allowNestedScroll: true })
     // Lenis' own `anchors` option lets the browser jump first, which flashes the target.
     const follow = (e) => {
       if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return

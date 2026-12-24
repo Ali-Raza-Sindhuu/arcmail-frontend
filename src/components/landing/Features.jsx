@@ -25,8 +25,9 @@ function Score() {
   return (
     <div className="w-full max-w-[28rem] rounded-[1.1rem] bg-paper p-6 shadow-sheet">
       <div className="flex items-start justify-between gap-4"><div><p className="text-[1.15rem] font-semibold">Client demo moved to tomorrow</p><p className="text-mute">Nadia Rahman</p></div><Tag tone="red">Urgent</Tag></div>
-      <ul className="mt-5 space-y-2.5 border-t border-line pt-4 text-[1rem]">
-        {['You have to do something', 'It is due within 24 hours', 'A real person wrote it'].map((t) => <li key={t} className="flex items-center gap-2.5"><Icon path={icons.check} className="size-4 text-green" />{t}</li>)}
+      <p className="mt-5 flex justify-between border-t border-line pt-4 text-[1rem] font-semibold">Why it is urgent<span className="tabular-nums">90</span></p>
+      <ul className="mt-2.5 space-y-2 text-[1rem] text-soft">
+        {[['Needs a reply or action', 30], ['University, work or client', 20], ['Deadline within 24 hours', 40]].map(([reason, points]) => <li key={reason} className="flex justify-between gap-4">{reason}<span className="text-mute tabular-nums">+{points}</span></li>)}
       </ul>
     </div>
   )

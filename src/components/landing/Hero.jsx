@@ -10,7 +10,8 @@ const enter = (delay) => ({ initial: { opacity: 0, y: 24 }, animate: { opacity: 
 
 export default function Hero() {
   return (
-    <section className="relative -mt-[4.75rem] pt-[4.75rem]">
+    // Starts behind the menu: its height and the gap above it.
+    <section className="relative -mt-16 pt-16 lg:-mt-15 lg:pt-15">
       <div aria-hidden="true" className="squares absolute inset-x-0 top-0 h-[62rem] [mask-image:linear-gradient(#000_70%,transparent)]" />
       <div className="relative px-5 pt-16 text-center lg:pt-[5.7rem]">
         <motion.ul {...enter(0)} className="flex flex-wrap justify-center gap-2.5 text-[0.9rem] font-semibold">
