@@ -9,7 +9,6 @@ const Auth = lazy(() => import('./pages/Auth.jsx'))
 const Legal = lazy(() => import('./pages/Legal.jsx'))
 const AppShell = lazy(() => import('./components/AppShell.jsx'))
 const Overview = lazy(() => import('./pages/Overview.jsx'))
-const Ask = lazy(() => import('./pages/Ask.jsx'))
 const Inbox = lazy(() => import('./pages/Inbox.jsx'))
 const Priority = lazy(() => import('./pages/Priority.jsx'))
 const Categories = lazy(() => import('./pages/Categories.jsx'))
@@ -33,7 +32,7 @@ export default function App() {
             <Route path="/terms" element={<Legal page="terms" />} />
             <Route element={<AppShell />}>
               <Route path="/dashboard" element={<Overview />} />
-              <Route path="/ask" element={<Ask />} />
+              <Route path="/ask" element={<Navigate to="/dashboard?peek=ask" replace />} />
               <Route path="/inbox" element={<Inbox />} />
               <Route path="/priority" element={<Priority />} />
               <Route path="/categories" element={<Categories />} />

@@ -88,7 +88,7 @@ export function describeJob(job) {
 const byNews = (a, b) => b.last - a.last
 const byFit = (a, b) => Boolean(a.warning) - Boolean(b.warning) || (b.score ?? -1) - (a.score ?? -1) || byNews(a, b)
 // The user's turn comes first, the closest date on top.
-const turn = (job) => (job.next_step && !job.step_done_at && !job.late ? new Date(job.deadline ?? 8e15) : 9e15)
+const turn = (job) => (job.due ? new Date(job.due) : job.next_step && !job.step_done_at && !job.late ? 8e15 : 9e15)
 const byTurn = (a, b) => turn(a) - turn(b) || byNews(a, b)
 
 /* The list, in the order in which it helps: what is going on first, then the open jobs that fit best. */
@@ -97,7 +97,7 @@ export function sortJobs(jobs, stage, query) {
   const found = jobs.filter((j) => (stage ? j.status === stage : !j.over) && (!wanted || `${j.company} ${j.role} ${j.location ?? ''} ${j.needs.map((n) => n.need).join(' ')}`.toLowerCase().includes(wanted)))
   return [
     { id: 'mine', name: 'Your applications', jobs: found.filter((j) => !j.open && !j.over).sort(byTurn) },
-    { id: 'open', name: found.some((j) => j.open && j.fit) ? 'Open jobs, the best fit first' : 'Open jobs', jobs: found.filter((j) => j.open).sort(byFit) },
+    { id: 'open', name: 'Open jobs', jobs: found.filter((j) => j.open).sort(byFit) },
     { id: 'over', name: stageById[stage]?.name, jobs: found.filter((j) => j.over).sort(byNews) },
   ].filter((part) => part.jobs.length)
 }

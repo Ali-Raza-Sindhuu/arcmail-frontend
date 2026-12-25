@@ -6,7 +6,8 @@ import { Nothing, Page, card, primary } from '../components/app/parts.jsx'
 import Month from '../components/tasks/Month.jsx'
 import TaskRow from '../components/tasks/TaskRow.jsx'
 import Timeline from '../components/tasks/Timeline.jsx'
-import { byPoints, count, daysUntil } from '../lib/inbox.js'
+import { Icon, icons } from '../components/ui.jsx'
+import { byPoints, daysUntil } from '../lib/inbox.js'
 import { useApp } from '../lib/store.jsx'
 import { byDate } from '../lib/tasks.js'
 
@@ -24,8 +25,8 @@ function byDay(tasks, dateOf) {
   return [...days]
 }
 
-const views = [['today', 'Today'], ['upcoming', 'Upcoming'], ['done', 'Completed']]
-const nothing = { today: 'Nothing has to happen today.', upcoming: 'Nothing else is waiting for you.', done: 'What you tick off is kept here.' }
+const views = [['today', 'Now'], ['upcoming', 'Later'], ['done', 'Done']]
+const nothing = { today: 'Nothing for today', upcoming: 'Nothing else', done: 'Nothing done yet' }
 
 /* Everything the emails ask the user to do. The agent finds the tasks; the user ticks them off or changes their dates. */
 export default function Tasks() {
@@ -38,7 +39,7 @@ export default function Tasks() {
   const rest = tasks.filter((t) => !now.includes(t))
   const late = now.filter((t) => t.late).sort(byDate)
   const groups = {
-    today: [['Late', late], ['Due today', now.filter((t) => t.due && !t.late).sort(byDate)], ['No date, but critical', now.filter((t) => !t.due).sort(byPoints)]],
+    today: [['Late', late], ['Today', now.filter((t) => t.due && !t.late).sort(byDate)], ['Critical', now.filter((t) => !t.due).sort(byPoints)]],
     upcoming: [...byDay(rest.filter((t) => t.due).sort(byDate), (t) => t.due), ['No date', rest.filter((t) => !t.due).sort(byPoints)]],
     done: byDay([...doneTasks].sort((a, b) => b.doneAt - a.doneAt), (t) => t.doneAt),
   }
@@ -48,26 +49,22 @@ export default function Tasks() {
   const found = groups[view].filter(([, list]) => list.length)
 
   const read = emails.some((e) => e.read)
-  const lead = !read ? 'I find your tasks while I read your emails. Start me on the overview.'
-    : !tasks.length ? 'You have nothing to do. New tasks come here by themselves when I read your emails.'
-      : `I took ${count(tasks.length, 'task')} out of your emails${tasks.some((t) => t.kind === 'job') ? ' and jobs' : ''}. ${late.length ? `${late.length} ${late.length === 1 ? 'is' : 'are'} late. ` : ''}When you answer in Gmail, I tick it off by myself.`
-
   return (
-    <Page name="Tasks" lead={lead} action={!read && <Link to="/dashboard" className={primary}>Go to the overview</Link>}>
-      {read && (
+    <Page name="Tasks">
+      {!read ? <Link to="/dashboard" className={primary}>Read my emails first</Link> : (
         <>
           <Timeline tasks={tasks} />
-          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <section aria-label="List of tasks" className={`flex min-h-72 flex-col bg-paper ${card}`}>
-              <Choice label="Show" options={views.map(([id, name]) => [id, <span key={id}>{name}{sizes[id] > 0 && <span className="ml-1.5 text-mute tabular-nums">{sizes[id]}</span>}</span>])} value={view} onPick={(id) => setParams({ show: id }, { replace: true })} />
-              <div key={view} className="mt-5 flex flex-1 flex-col gap-5">
+              <Choice label="Show" options={views.map(([id, name]) => [id, <span key={id}>{name}{sizes[id] > 0 && <span className={`ml-1.5 tabular-nums ${id === 'today' ? 'text-red' : 'text-mute'}`}>{sizes[id]}</span>}</span>])} value={view} onPick={(id) => setParams({ show: id }, { replace: true })} />
+              <div key={view} className="mt-5 flex flex-1 flex-col gap-4">
                 {found.map(([name, list]) => (
                   <section key={name} aria-label={name}>
-                    <h2 className={`mb-1 text-[14px] leading-5 font-normal ${name === 'Late' ? 'text-ink' : 'text-mute'}`}>{name}</h2>
+                    <h2 className="mb-0.5 text-[13px] leading-5 font-normal text-mute">{name}</h2>
                     <ul className="-mx-2"><AnimatePresence initial={false} mode="popLayout">{list.map((t) => <TaskRow key={t.key} task={t} />)}</AnimatePresence></ul>
                   </section>
                 ))}
-                {!found.length && <Nothing>{nothing[view]}</Nothing>}
+                {!found.length && <Nothing><Icon path={icons.check} className="mx-auto mb-1.5 size-6 text-ink" />{nothing[view]}</Nothing>}
               </div>
             </section>
             <Month tasks={[...tasks, ...doneTasks]} />

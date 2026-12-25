@@ -6,10 +6,13 @@ import RunList from '../components/activity/RunList.jsx'
 import RunPicture from '../components/activity/RunPicture.jsx'
 import Sureness from '../components/activity/Sureness.jsx'
 import Unsure from '../components/activity/Unsure.jsx'
-import { Page, quiet } from '../components/app/parts.jsx'
+import Choice from '../components/Choice.jsx'
+import { Page, card, heading, quiet } from '../components/app/parts.jsx'
+import { Levels, PerDay } from '../components/overview/charts.jsx'
+import Tabs from '../components/settings/Tabs.jsx'
 import { describeRun, isUnsure } from '../lib/activity.js'
 import { api } from '../lib/api.js'
-import { count, sum } from '../lib/inbox.js'
+import { count } from '../lib/inbox.js'
 import { useApp } from '../lib/store.jsx'
 
 // While the agent works, its picture grows with it.
@@ -53,27 +56,33 @@ export default function Activity() {
     api(`/activity/${id}`).then((detail) => { if (alive.current) setDetails((now) => ({ ...now, [id]: detail })) }, () => {})
   }, [id, stamp])
 
-  const week = runs.filter((r) => Date.now() - new Date(r.started_at) < 7 * 864e5 && !r.trouble)
-  const questions = sum(week.map((r) => r.questions))
-  const unsure = emails.filter(isUnsure).length
-  const lead = problem || (!log ? 'One moment, I look it up.' : !runs.length ? 'Nothing yet. After my first run you see here what I did, why, and how sure I was.'
-    : `I worked ${week.length === 1 ? 'once' : `${week.length} times`} this week and asked my models ${count(questions, 'question')}. ${unsure ? `${count(unsure, 'category', 'categories')} ${unsure === 1 ? 'needs' : 'need'} your eye.` : 'You can look at every step here.'}`)
+  const view = params.get('show') === 'numbers' ? 'numbers' : 'runs'
+  const read = emails.filter((e) => e.read)
+  const open = read.filter((e) => !e.done)
 
   return (
-    <Page name="Activity" lead={lead} action={problem && <button type="button" onClick={load} className={quiet}>Try again</button>}>
-      {log && (
+    <Page name="Activity" lead={problem || (!log && 'One moment')} tabs={<Tabs at="activity" />} action={problem ? <button type="button" onClick={load} className={quiet}>Try again</button> : log && <Choice label="Show" ground="bg-well" options={[['runs', 'History'], ['numbers', 'Numbers']]} value={view} onPick={(id) => setParams(id === 'runs' ? {} : { show: id }, { replace: true })} />}>
+      {log && (view === 'runs' ? (
         <>
-          <div className="grid gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
+          {emails.some(isUnsure) && <Unsure className="mb-4" />}
+          <div className="grid gap-4 @4xl:grid-cols-[22rem_minmax(0,1fr)]">
             <RunList runs={runs} lostJobs={log.lost_jobs} current={current} onPick={(run) => setParams({ run }, { replace: true })} />
             {current && <RunPicture key={current.id} run={current} detail={details[current.id]} busy={busy} onRetry={{ inbox: () => startAgent(), jobs: () => startJobs() }[current.kind]} />}
           </div>
-          <div className="mt-4 grid gap-4 xl:grid-cols-2">
-            {emails.some((e) => e.read) && <><Unsure /><Sureness /></>}
-            {log.exam && <Exam exam={log.exam} />}
-            <Models models={log.models} runs={runs} provider={log.provider} className={log.exam ? '' : 'xl:col-span-2'} />
-          </div>
         </>
-      )}
+      ) : (
+        <div className="grid gap-4 @4xl:grid-cols-2">
+          {read.length > 0 && (
+            <>
+              <section className={`flex flex-col bg-paper ${card}`}><h2 className={`mb-3 ${heading}`}>{count(open.length, 'open email')}</h2><Levels emails={open} /></section>
+              <section className={`flex flex-col bg-paper ${card}`}><h2 className={`mb-3 ${heading}`}>Emails per day</h2><PerDay emails={emails} /></section>
+              <Sureness />
+            </>
+          )}
+          {log.exam && <Exam exam={log.exam} />}
+          <Models models={log.models} runs={runs} provider={log.provider} className={read.length && log.exam ? '@4xl:col-span-2' : ''} />
+        </div>
+      ))}
     </Page>
   )
 }

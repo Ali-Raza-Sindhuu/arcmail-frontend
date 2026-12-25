@@ -28,7 +28,7 @@ export default function Popover({ button, look, label, align = 'left', children 
   }, [open])
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={look}>{button}</button>
+      <button type="button" data-popover="" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={look}>{button}</button>
       <AnimatePresence>
         {open && (
           <motion.div

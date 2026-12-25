@@ -7,10 +7,12 @@ import Ideas from '../components/rules/Ideas.jsx'
 import RuleRow from '../components/rules/RuleRow.jsx'
 import RuleSheet from '../components/rules/RuleSheet.jsx'
 import Wish from '../components/rules/Wish.jsx'
+import Tabs from '../components/settings/Tabs.jsx'
 import { api } from '../lib/api.js'
-import { count, sum } from '../lib/inbox.js'
+import { count } from '../lib/inbox.js'
 import { blank } from '../lib/rules.js'
 import { useApp } from '../lib/store.jsx'
+import { Icon, icons } from '../components/ui.jsx'
 
 /* What the agent does by itself, because the user has said so once. */
 export default function Rules() {
@@ -86,25 +88,18 @@ export default function Rules() {
   }
 
   const rules = data?.rules ?? []
-  const active = rules.filter((r) => r.active)
-  const handled = sum(rules.map((r) => r.hits))
-  const lead = problem || (!data ? 'One moment, I look them up.'
-    : !rules.length ? 'Tell me once what should always happen with some emails. I do it with every new one, and you can take it back at any time.'
-      : !active.length ? 'All your rules are switched off, so I sort your emails without them.'
-        : `${active.length === 1 ? 'One rule works' : `${active.length} rules work`} for you${handled ? ` and ${active.length === 1 ? 'has' : 'have'} handled ${count(handled, 'email')} so far` : '. No email has needed one yet'}.`)
-
   return (
-    <Page name="Rules" lead={lead} action={problem && <button type="button" onClick={load} className={quiet}>Try again</button>}>
+    <Page name="Rules" lead={problem || (!data && 'One moment')} tabs={<Tabs at="rules" />} action={problem && <button type="button" onClick={load} className={quiet}>Try again</button>}>
       {data && (
         <>
-          <div className={`grid gap-4 ${data.ideas.length ? 'xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''}`}>
+          <div className={`grid gap-4 ${data.ideas.length ? '@4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''}`}>
             <Wish onAsk={ask} onByHand={() => setDraft(blank)} />
             {data.ideas.length > 0 && <Ideas ideas={data.ideas} onTake={(idea) => setDraft({ ...blank, made: true, name: idea.name, conditions: { ...blank.conditions, ...idea.conditions }, actions: { ...blank.actions, ...idea.actions } })} onDrop={(idea) => change('/rules/unwanted', 'POST', { key: idea.key }, 'That did not work')} />}
           </div>
           <section className="mt-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
               <h2 className={heading}>Your rules</h2>
-              {rules.length > 1 && <p className="text-[14px] text-mute">If two of them want different things, the upper one counts.</p>}
+              {rules.length > 1 && <p className="text-[13px] text-mute">The upper one counts more</p>}
             </div>
             <ul className="mt-3 space-y-2.5 empty:hidden">
               <AnimatePresence initial={false} mode="popLayout">
@@ -116,8 +111,8 @@ export default function Rules() {
                 ))}
               </AnimatePresence>
             </ul>
-            {!rules.length && <Nothing className="mt-3 rounded-[20px] border border-dashed border-edge !py-8">You have no rules yet. Write your first one above.</Nothing>}
-            <p className="mt-4 max-w-[90ch] text-[13px] leading-[19px] text-pretty text-mute">A rule can never send or delete an email, and it never touches one that looks like a trick. What it did with an email stands in the email itself, and you can undo all of it when you remove the rule. When you move emails from the same person again and again, or always close them without doing anything, I offer you a rule for it here.</p>
+            {!rules.length && <Nothing className="mt-3 rounded-[20px] border border-dashed border-edge !py-8">No rules yet</Nothing>}
+            <p className="mt-4 flex items-center gap-2 text-[13px] leading-[19px] text-mute"><Icon path={icons.lock} className="size-4" />A rule never sends or deletes an email.</p>
           </section>
         </>
       )}

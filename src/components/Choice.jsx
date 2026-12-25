@@ -6,7 +6,7 @@ export default function Choice({ label, options, value, onPick, ground = 'bg-pag
   const at = options.findIndex(([key]) => key === value)
   return (
     <div role="group" aria-label={label} className={`relative grid auto-cols-fr grid-flow-col rounded-full p-1 text-[max(0.95rem,13px)] font-medium ${ground} ${className}`}>
-      <span aria-hidden="true" className="absolute inset-y-1 left-1 rounded-full bg-paper shadow-[0_1px_3px_rgb(15_15_15/0.14)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none" style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${at * 100}%)` }} />
+      <span aria-hidden="true" className={`absolute inset-y-1 left-1 rounded-full bg-paper shadow-[0_1px_3px_rgb(15_15_15/0.14)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${at < 0 ? 'hidden' : ''}`} style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${at * 100}%)` }} />
       {options.map(([key, name, to]) => {
         const look = `relative flex h-9 items-center justify-center rounded-full px-4 whitespace-nowrap transition-colors duration-300 lg:h-[max(2.3rem,32px)] ${key === value ? 'text-ink' : 'text-mute hover:text-ink'}`
         return to

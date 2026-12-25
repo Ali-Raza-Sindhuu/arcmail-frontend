@@ -22,7 +22,7 @@ export default class Safety extends Component {
           <p className="mt-2 text-[14px] leading-[21px] text-pretty text-mute">Your emails and changes are safe. Load it again, or go to another page.</p>
           <div className="mt-5 flex justify-center gap-2">
             <button type="button" onClick={() => location.reload()} className={primary}>Load again</button>
-            <a href="/dashboard" className={quiet}>Go to the overview</a>
+            <a href="/dashboard" className={quiet}>Go to Home</a>
           </div>
         </div>
       </main>

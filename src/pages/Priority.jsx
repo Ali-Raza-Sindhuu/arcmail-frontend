@@ -1,72 +1,56 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, useSearchParams } from 'react-router-dom'
-import Choice from '../components/Choice.jsx'
-import { Check, Due, Page, Rolling } from '../components/app/parts.jsx'
-import { ease } from '../components/motion.jsx'
+import { Link } from 'react-router-dom'
 import Avatar from '../components/app/Avatar.jsx'
+import { Open } from '../components/app/Open.jsx'
+import { Check, Due, Marks, Page, Rolling, quiet } from '../components/app/parts.jsx'
+import { ease } from '../components/motion.jsx'
 import { Icon, icons } from '../components/ui.jsx'
-import { byPoints, count, isDue, levels, waitsForReply } from '../lib/inbox.js'
+import { byPoints, levels } from '../lib/inbox.js'
 import { useApp } from '../lib/store.jsx'
 
-const views = { all: ['Everything', () => true], reply: ['Needs a reply', waitsForReply], due: ['Due soon', isDue] }
 const FEW = 5
+const signs = { Critical: icons.bang, High: icons.up }
 
-/* The two strongest reasons, in one line. */
-const because = (email) => [...email.reasons].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 2).map((r) => r.label).join('. ')
-
-function EmailCard({ email }) {
+function EmailCard({ email, calm }) {
   const { change } = useApp()
-  const why = because(email)
   return (
-    <motion.li layout exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.28, ease }} className="relative rounded-[16px] bg-paper p-3.5 shadow-[0_1px_2px_rgb(15_15_15/0.06)] transition-shadow hover:shadow-float">
-      <p className="flex items-center gap-2.5 text-[13px] leading-[18px] text-mute">
-        <Avatar name={email.sender} className="size-7 rounded-[8px] text-[12px]" /><span className="truncate font-medium text-soft">{email.sender}</span>
-        <Check email={email} onDone={() => change(email.id, { done: true })} className="relative z-10 -my-2 -mr-2.5 ml-auto" />
-      </p>
-      <Link to={`/inbox?email=${email.id}`} className="mt-2.5 block text-[14px] leading-[21px] font-medium text-pretty after:absolute after:inset-0 after:rounded-[16px]">{email.todo ?? email.subject}</Link>
-      {why && <p className="mt-1 text-[13px] leading-[18px] text-mute">{why}</p>}
-      {(email.dueWhen || email.draft || email.warning) && (
-        <p className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <Due email={email} />
-          {email.draft && <span className="flex items-center gap-1 rounded-[7px] bg-well px-2 py-0.5 text-[12px] leading-[18px] font-medium text-ink"><Icon path={icons.pen} className="size-3" />Reply ready</span>}
-          {email.warning && <span className="flex items-center gap-1 rounded-[7px] bg-well px-2 py-0.5 text-[12px] leading-[18px] font-medium text-ink"><Icon path={icons.alert} className="size-3" />Be careful</span>}
-        </p>
-      )}
+    <motion.li layout exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.28, ease }} className={`relative flex items-start gap-2.5 rounded-[16px] p-3 transition-shadow hover:shadow-float ${calm ? 'bg-paper/60' : 'bg-paper shadow-[0_1px_2px_rgb(15_15_15/0.06)]'}`}>
+      <Avatar name={email.sender} className="size-7 rounded-[8px] text-[12px]" />
+      <div className="min-w-0 flex-1">
+        <Open to={`/inbox?email=${email.id}`} title={email.subject} className={`block text-[14px] leading-5 after:absolute after:inset-0 after:rounded-[16px] ${calm ? 'truncate text-mute' : 'line-clamp-2'}`}>{email.todo ?? email.subject}</Open>
+        {!calm && <p className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden"><Due email={email} /><Marks email={email} /></p>}
+      </div>
+      <Check email={email} onDone={() => change(email.id, { done: true })} className="relative z-10 -my-2 -mr-2" />
     </motion.li>
   )
 }
 
-/* One level of priority. Its number and the fading line are the ones from the steps on the home page. */
 function Lane({ level, emails }) {
   const [all, setAll] = useState(false)
   const shown = all ? emails : emails.slice(0, FEW)
+  const hot = level.id === 'Critical' || level.id === 'High'
   return (
     <section aria-label={level.name} className="min-w-0">
-      <h2 className="flex items-center gap-2 border-t-2 pt-3 text-[15px] leading-6 font-normal" style={{ borderColor: level.color }}>{level.name}<Rolling value={emails.length} className="ml-auto text-mute tabular-nums" /></h2>
-      <p className="mb-3 text-[13px] leading-[18px] text-mute">{level.note}</p>
-      <ul className="space-y-2"><AnimatePresence initial={false} mode="popLayout">{shown.map((e) => <EmailCard key={e.id} email={e} />)}</AnimatePresence></ul>
-      {!emails.length && <p className="rounded-[1.2rem] border border-dashed border-edge px-4 py-6 text-center text-[14px] text-mute">Nothing here</p>}
-      {emails.length > FEW && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mt-3 text-[14px] font-medium underline underline-offset-4">{all ? 'Show fewer' : `Show ${emails.length - FEW} more`}</button>}
+      <h2 title={level.note} className="mb-3 flex items-center gap-2 border-t-[3px] pt-3 text-[15px] leading-6 font-normal" style={{ borderColor: level.color }}>
+        {signs[level.id] && <span className={`grid size-5 place-items-center rounded-full ${level.tag}`}><Icon path={signs[level.id]} className="size-3 [stroke-width:2.8]" /></span>}{level.name}<Rolling value={emails.length} className="ml-auto text-mute tabular-nums" />
+      </h2>
+      <ul className="space-y-2"><AnimatePresence initial={false} mode="popLayout">{shown.map((e) => <EmailCard key={e.id} email={e} calm={!hot} />)}</AnimatePresence></ul>
+      {!emails.length && <p className="rounded-[16px] border border-dashed border-edge px-4 py-5 text-center text-[14px] text-mute">Empty</p>}
+      {emails.length > FEW && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mt-3 text-[14px] font-medium underline underline-offset-4">{all ? 'Show fewer' : `${emails.length - FEW} more`}</button>}
     </section>
   )
 }
 
+/* The open emails as a board, one column for each level. It belongs to the page of all emails. */
 export default function Priority() {
   const { emails } = useApp()
-  const [params, setParams] = useSearchParams()
-  useEffect(() => { document.title = 'Priority | ARCMAIL' }, [])
-  const view = views[params.get('show')] ? params.get('show') : 'all'
+  useEffect(() => { document.title = 'Mail | ARCMAIL' }, [])
   const open = emails.filter((e) => e.read && !e.done)
-  const found = open.filter(views[view][1])
-  const critical = open.filter((e) => e.level === 'Critical').length
-  const replies = open.filter(waitsForReply).length
-  const lead = !open.length ? 'There is no open email. New ones are ranked as soon as I read them.'
-    : `${critical ? `${count(critical, 'email is', 'emails are')} critical` : 'Nothing is critical'}${replies ? `, and ${count(replies, 'person waits', 'people wait')} for your answer` : ''}. Every place comes from points, and each email tells you its reasons.`
   return (
-    <Page name="Priority" lead={lead} action={<Choice label="Show" ground="bg-well" options={Object.entries(views).map(([id, [name]]) => [id, name])} value={view} onPick={(id) => setParams(id === 'all' ? {} : { show: id }, { replace: true })} />}>
-      <div key={view} className="grid gap-x-4 gap-y-7 md:grid-cols-2 xl:grid-cols-4">
-        {levels.map((l) => <Lane key={l.id} level={l} emails={found.filter((e) => e.level === l.id).sort(byPoints)} />)}
+    <Page name="Mail" action={<Link to="/inbox" className={quiet}><Icon path={icons.list} />Show as list</Link>}>
+      <div className="grid gap-x-4 gap-y-7 md:grid-cols-2 @4xl:grid-cols-4">
+        {levels.map((l) => <Lane key={l.id} level={l} emails={open.filter((e) => e.level === l.id).sort(byPoints)} />)}
       </div>
     </Page>
   )

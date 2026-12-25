@@ -9,9 +9,7 @@ const day = (date) => ({ 0: 'Today', [-1]: 'Yesterday' })[daysUntil(date)] ?? da
 /* Everything that has happened with a job: the emails as they came, and what the user did. */
 export function Story({ story }) {
   return (
-    <section className="mt-8">
-      <h3 className="text-[15px] font-normal tracking-[-0.015em]">What has happened</h3>
-      <ol className="mt-3">
+      <ol>
         {story.map(({ key, at, text, email }, i) => (
           <li key={key} className="relative flex gap-4 pb-6 last:pb-0">
             {i < story.length - 1 && <span aria-hidden="true" className="absolute top-5 -bottom-1 left-[5px] w-px bg-edge" />}
@@ -29,7 +27,6 @@ export function Story({ story }) {
           </li>
         ))}
       </ol>
-    </section>
   )
 }
 
@@ -52,9 +49,10 @@ export function Notes({ job }) {
   }, [text])
   useEffect(() => () => { save.current() }, [])
   return (
-    <section className="mt-8">
-      <div className="flex items-baseline justify-between"><label htmlFor="notes" className="text-[15px] font-medium tracking-[-0.015em]">Your notes</label><span role="status" className="text-[13px] text-mute">{state}</span></div>
-      <textarea id="notes" maxLength={5000} value={text} onChange={(e) => { setText(e.target.value); setState('') }} placeholder="Names, questions for the interview, what you were told" className="mt-3 field-sizing-content block min-h-24 w-full resize-none rounded-[18px] border border-line bg-page/60 px-4 py-3 text-[14px] leading-6 outline-none transition-colors placeholder:text-mute hover:border-edge focus:border-ink focus:bg-paper max-lg:text-base" />
-    </section>
+    <div>
+      <label htmlFor="notes" className="sr-only">Your notes</label>
+      <textarea id="notes" maxLength={5000} value={text} onChange={(e) => { setText(e.target.value); setState('') }} placeholder="Names, questions, what you were told" className="field-sizing-content block min-h-24 w-full resize-none rounded-[18px] border border-line bg-page/60 px-4 py-3 text-[14px] leading-6 outline-none transition-colors placeholder:text-mute hover:border-edge focus:border-ink focus:bg-paper max-lg:text-base" />
+      <span role="status" className="mt-1 block text-right text-[13px] leading-5 text-mute">{state}</span>
+    </div>
   )
 }

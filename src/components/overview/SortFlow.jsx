@@ -5,6 +5,7 @@ import { inGroup } from '../../lib/categories.js'
 import { count, sum } from '../../lib/inbox.js'
 import { useApp } from '../../lib/store.jsx'
 import CategoryIcon from '../app/CategoryIcon.jsx'
+import { Open } from '../app/Open.jsx'
 import { GroupChip } from '../app/parts.jsx'
 import { ease } from '../motion.jsx'
 import Avatar from '../app/Avatar.jsx'
@@ -29,15 +30,15 @@ export default function SortFlow({ emails }) {
   return (
     <div ref={box} className="sm:grid sm:grid-cols-[minmax(0,15.5rem)_minmax(0,1fr)] sm:items-center">
       <div className="max-sm:mb-5 sm:pr-6">
-        <p className="flex items-baseline gap-2.5 sm:mb-5 sm:block"><span className="text-[24px] leading-7 font-normal tracking-[-0.03em]">{emails.length}</span><span className="text-[14px] text-mute sm:sm:block">emails read.<span className="max-sm:hidden"> The newest:</span></span></p>
-        <Link to={`/inbox?email=${newest.id}`} className="relative block max-sm:hidden">
+        <p className="flex items-baseline gap-2.5 sm:mb-5 sm:block"><span className="text-[24px] leading-7 font-normal tracking-[-0.03em]">{emails.length}</span><span className="text-[14px] text-mute sm:sm:block">emails read</span></p>
+        <Open to={`/inbox?email=${newest.id}`} className="relative block max-sm:hidden">
           <span className="absolute inset-x-5 -bottom-3 h-10 rounded-[1.1rem] border border-line bg-paper opacity-50" />
           <span className="absolute inset-x-2.5 -bottom-1.5 h-10 rounded-[1.1rem] border border-line bg-paper opacity-80" />
           <span className="relative flex flex-col gap-3 rounded-[1.1rem] border border-line bg-paper p-3.5 shadow-float">
             <span className="flex gap-2.5 text-[13px] leading-[18px]"><Avatar name={newest.sender} className="size-8 rounded-[9px] text-[13px]" /><span className="min-w-0"><span className="block truncate font-medium">{newest.sender}</span><span className="block truncate text-mute">{newest.subject}</span></span></span>
             <GroupChip group={newest.group} short className="self-start" />
           </span>
-        </Link>
+        </Open>
       </div>
       <div className="grid grid-cols-[6px_minmax(0,1fr)_minmax(0,12.5rem)] sm:grid-cols-[6px_minmax(0,1fr)_12.5rem]">
         <span aria-hidden="true" className="self-center rounded-l-full bg-[#8a8a8a]" style={{ height: trunk + 6 }} />

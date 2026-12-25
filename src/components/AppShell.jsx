@@ -5,13 +5,15 @@ import { AppProvider, useApp } from '../lib/store.jsx'
 import { notify } from './Toaster.jsx'
 import Menu from './app/Menu.jsx'
 import Safety from './app/Safety.jsx'
+import Side, { useSide } from './app/Side.jsx'
 import { primary } from './app/parts.jsx'
 import { LogoTile } from './ui.jsx'
 
 function Frame() {
   const { user, problem, load } = useApp()
+  const side = useSide()
   const { pathname } = useLocation()
-  // The dashboard has no colors, see index.css. The mark goes away with the dashboard.
+  // The dashboard has its own colors, see index.css. The mark goes away with the dashboard.
   useLayoutEffect(() => {
     document.documentElement.dataset.plain = ''
     return () => { delete document.documentElement.dataset.plain }
@@ -34,9 +36,10 @@ function Frame() {
     )
   }
   return (
-    <div className="flex h-svh flex-col lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
+    <div style={{ '--side': side.room }} className="flex h-svh flex-col lg:grid lg:grid-cols-[204px_minmax(0,1fr)]">
       <Menu />
       <Safety at={pathname}><Suspense fallback={<main className="flex-1" />}><Outlet /></Suspense></Safety>
+      <Side side={side} />
     </div>
   )
 }

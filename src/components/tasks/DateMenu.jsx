@@ -49,9 +49,9 @@ function Panel({ task, close }) {
 
 /* The date of a task. A click changes it, or takes it to a calendar. */
 export default function DateMenu({ task }) {
-  const look = task.due ? 'block rounded-[7px] transition-opacity hover:opacity-75' : 'flex h-7 items-center gap-1.5 rounded-[7px] border border-dashed border-edge px-2 text-[12px] font-medium text-mute transition-colors hover:border-ink hover:text-ink'
+  const look = task.due ? 'flex rounded-[8px] transition-opacity hover:opacity-75' : 'grid size-8 place-items-center rounded-[9px] text-mute transition-colors hover:bg-well hover:text-ink'
   return (
-    <Popover align="right" label={task.due ? `Due ${task.dueWhen}. Change it` : 'Set a date'} look={look} button={task.due ? <Due email={task} className="block" /> : <><Icon path={icons.calendar} className="size-3.5" />Set a date</>}>
+    <Popover align="right" label={task.due ? `Due ${task.dueWhen}. Change it` : 'Set a date'} look={look} button={task.due ? <Due email={task} /> : <Icon path={icons.calendar} />}>
       {(close) => <Panel task={task} close={close} />}
     </Popover>
   )

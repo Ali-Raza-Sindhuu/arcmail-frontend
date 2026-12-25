@@ -28,7 +28,7 @@ export default function Wish({ onAsk, onByHand, className = '' }) {
       <h2 className={heading}>What should always happen?</h2>
       <form onSubmit={(e) => { e.preventDefault(); ask() }} className="mt-3 rounded-[16px] border border-edge p-2.5 transition-colors focus-within:border-ink">
         <textarea
-          ref={box} rows={2} maxLength={500} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} aria-label="Your rule in your own words" placeholder="Say it in your own words. For example: emails from my library can wait."
+          ref={box} rows={2} maxLength={500} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} aria-label="Your rule in your own words" placeholder="Say it in your own words"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask() } }}
           className="block field-sizing-content max-h-40 min-h-[2.75rem] w-full resize-none bg-transparent px-1.5 pt-1 text-[14px] leading-[21px] max-lg:text-base outline-none placeholder:text-mute disabled:opacity-60"
         />
@@ -38,7 +38,7 @@ export default function Wish({ onAsk, onByHand, className = '' }) {
         </div>
       </form>
       <div aria-live="polite">
-        {busy && <p className="mt-3 flex items-center gap-2.5 text-[14px] leading-5 text-soft"><span className="size-2 animate-pulse rounded-full bg-ink" />I am turning your words into a rule. You check it before it works.</p>}
+        {busy && <p className="mt-3 flex items-center gap-2.5 text-[14px] leading-5 text-soft"><span className="size-2 animate-pulse rounded-full bg-ink" />Making your rule</p>}
         {problem && <p className="mt-3 flex gap-2.5 text-[14px] leading-5 "><Icon path={icons.alert} className="mt-0.5 size-4" />{problem}</p>}
       </div>
       {!busy && (

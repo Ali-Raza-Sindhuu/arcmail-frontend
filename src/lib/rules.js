@@ -71,4 +71,4 @@ export function examplesFor(emails) {
   ]
 }
 
-export const tellHits = (rule, when) => (rule.hits ? `${count(rule.hits, 'email')} so far, the last one ${when(rule.last_hit_at)}` : 'No email yet')
+export const tellHits = (rule, when) => (rule.hits ? `${count(rule.hits, 'email')}, last ${when(rule.last_hit_at)}` : 'No email yet')

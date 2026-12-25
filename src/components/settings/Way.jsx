@@ -4,11 +4,11 @@ import { Icon, icons } from '../ui.jsx'
 
 /* The settings follow the way of an email. What comes after it is about the account. */
 const way = [
-  { id: 'read', name: 'I read', icon: icons.mail },
-  { id: 'sort', name: 'I sort', icon: icons.rank },
-  { id: 'write', name: 'I write', icon: icons.pen },
-  { id: 'send', name: 'I send', icon: icons.send },
-  { id: 'tell', name: 'I tell you', icon: icons.bell },
+  { id: 'read', name: 'Mailbox', icon: icons.mail },
+  { id: 'sort', name: 'Priority', icon: icons.rank },
+  { id: 'write', name: 'Replies', icon: icons.pen },
+  { id: 'send', name: 'Sending', icon: icons.send },
+  { id: 'tell', name: 'Messages', icon: icons.bell },
 ]
 const account = [
   { id: 'you', name: 'You', icon: icons.person },
@@ -45,16 +45,16 @@ export function useWay(box) {
   return [at, go]
 }
 
-/* On wide screens a line beside the parts, on small ones a few buttons above them. */
+/* A line beside the parts. Without room for it, the page is short enough to scroll. */
 export default function Way({ at, onGo, className = '' }) {
   const stop = (s, i, list) => {
     const here = at === s.id
     return (
-      <li key={s.id} className="xl:relative xl:pb-6 xl:last:pb-0">
-        {list === way && i < way.length - 1 && <span aria-hidden="true" className="absolute top-[2.4rem] bottom-0 left-[17px] w-px bg-edge max-xl:hidden" />}
-        <button type="button" aria-current={here ? 'true' : undefined} onClick={() => onGo(s.id)} className={`group flex items-center rounded-full text-[14px] leading-5 transition-colors max-xl:h-9 max-xl:gap-1.5 max-xl:border max-xl:border-edge max-xl:bg-paper max-xl:px-3 max-xl:text-[13px] xl:gap-3 ${here ? 'font-medium text-ink' : 'text-mute hover:text-ink'}`}>
-          <span className={`relative grid shrink-0 place-items-center transition-colors xl:size-[34px] xl:rounded-[11px] ${here ? 'xl:bg-ink xl:text-white' : 'xl:bg-paper xl:text-soft'}`}>
-            {here && <motion.span layoutId="way" transition={spring} className="absolute -inset-[3px] rounded-[14px] border border-ink max-xl:hidden" />}
+      <li key={s.id} className="relative pb-6 last:pb-0">
+        {list === way && i < way.length - 1 && <span aria-hidden="true" className="absolute top-[2.4rem] bottom-0 left-[17px] w-px bg-edge" />}
+        <button type="button" aria-current={here ? 'true' : undefined} onClick={() => onGo(s.id)} className={`group flex items-center rounded-full text-[14px] leading-5 transition-colors gap-3 ${here ? 'font-medium text-ink' : 'text-mute hover:text-ink'}`}>
+          <span className={`relative grid shrink-0 place-items-center transition-colors size-[34px] rounded-[11px] ${here ? 'bg-ink text-white' : 'bg-paper text-soft'}`}>
+            {here && <motion.span layoutId="way" transition={spring} className="absolute -inset-[3px] rounded-[14px] border border-ink" />}
             <Icon path={s.icon} className="size-4" />
           </span>
           {s.name}
@@ -64,8 +64,8 @@ export default function Way({ at, onGo, className = '' }) {
   }
   return (
     <nav aria-label="Parts of the settings" className={className}>
-      <ol className="flex flex-wrap gap-1.5 xl:block">{way.map(stop)}</ol>
-      <ul className="flex flex-wrap gap-1.5 max-xl:mt-1.5 xl:mt-5 xl:block xl:border-t xl:border-edge xl:pt-5 xl:[&>li]:pb-2.5">{account.map(stop)}</ul>
+      <ol>{way.map(stop)}</ol>
+      <ul className="mt-5 border-t border-edge pt-5 [&>li]:pb-2.5">{account.map(stop)}</ul>
     </nav>
   )
 }

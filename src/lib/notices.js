@@ -32,6 +32,6 @@ export function newsOf(before, now, wishes) {
     jobs.length && `${count(jobs.length, 'job')} updated`,
   ].filter(Boolean)
   if (loud.length === 1) return { title: loud[0].sender, body: [about(loud[0]), ...rest].join('\n'), to: `/inbox?email=${loud[0].id}` }
-  if (loud.length) return { title: `${loud.length} emails you should see`, body: [...loud.slice(0, 3).map((e) => `${e.sender}: ${about(e)}`), ...rest].join('\n'), to: '/priority' }
-  return rest.length ? { title: rest[0], body: rest[1] ?? '', to: replies.length === 1 ? `/replies?open=e${replies[0].email_id}` : replies.length ? '/replies' : '/jobs' } : null
+  if (loud.length) return { title: `${loud.length} emails you should see`, body: [...loud.slice(0, 3).map((e) => `${e.sender}: ${about(e)}`), ...rest].join('\n'), to: '/inbox?status=now' }
+  return rest.length ? { title: rest[0], body: rest[1] ?? '', to: replies.length === 1 ? `/inbox?email=${replies[0].email_id}` : replies.length ? '/inbox?status=reply' : '/jobs' } : null
 }

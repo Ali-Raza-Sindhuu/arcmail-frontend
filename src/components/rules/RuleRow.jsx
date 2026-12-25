@@ -20,7 +20,7 @@ export default function RuleRow({ rule, first, onSwitch, onEdit, onUp, onRemove 
         <Switch on={rule.active} label={`${rule.name}: ${rule.active ? 'on' : 'off'}`} onChange={onSwitch} />
         <div className="min-w-0 flex-1">
           <h3 className={`truncate text-[15px] leading-6 font-normal tracking-[-0.015em] ${rule.active ? '' : 'text-mute'}`}>{rule.name}</h3>
-          <p className={`text-[13px] leading-[18px] ${broken ? 'text-ink' : 'text-mute'}`}>{broken ? 'Its category is gone, so it stopped. Edit it to go on.' : rule.active ? tellHits(rule, when) : `Switched off. ${tellHits(rule, when)}`}</p>
+          <p className={`text-[13px] leading-[18px] ${broken ? 'text-red' : 'text-mute'}`}>{broken ? 'Its category is gone. Edit it.' : rule.active ? tellHits(rule, when) : 'Off'}</p>
         </div>
         <Popover label={`More for ${rule.name}`} align="right" look="grid size-9 shrink-0 place-items-center rounded-full text-mute transition-colors hover:bg-page hover:text-ink aria-expanded:bg-page aria-expanded:text-ink" button={<Icon path={icons.more} className="size-5 [stroke-width:2.6]" />}>
           {(close) => (

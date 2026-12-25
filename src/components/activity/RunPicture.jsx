@@ -71,8 +71,7 @@ export default function RunPicture({ run, detail, busy, onRetry }) {
   const scale = detail ? lengthOf(detail) : 1
   const waited = detail ? detail.steps.reduce((n, s) => n + (s.waited ?? 0), 0) : 0
   const facts = [
-    run.when, run.auto && 'by itself', run.ms && `took ${lasted(run.ms)}`, waited > 0 && `${count(waited, 'second')} of breaks`,
-    run.questions > 0 && `${count(run.questions, 'question')} to ${count(Object.keys(run.usage).length, 'model')}`,
+    run.when, run.ms && lasted(run.ms), waited > 0 && `${count(waited, 'second')} of breaks`,
   ].filter(Boolean).join(', ')
 
   return (
@@ -82,12 +81,12 @@ export default function RunPicture({ run, detail, busy, onRetry }) {
           <h2 className={heading}>{run.story}</h2>
           <p className="mt-2 text-[14px] leading-[21px] text-pretty text-mute first-letter:uppercase">{facts}</p>
         </div>
-        {run.questions > 0 && detail && <button type="button" aria-pressed={table} onClick={() => setTable(!table)} className={`${quiet} !h-9 !text-[13px]`}>{table ? 'Show the picture' : 'Show every question'}</button>}
+        {run.questions > 0 && detail && <button type="button" aria-pressed={table} onClick={() => setTable(!table)} className={`${quiet} !h-9 !text-[13px]`}>{table ? 'Picture' : 'Table'}</button>}
       </div>
 
       {run.trouble && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-page p-3.5 text-[14px] leading-[21px]">
-          <p className="min-w-0 flex-1 basis-60 text-ink">{run.reason}</p>
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-red-tint p-3.5 text-[14px] leading-[21px]">
+          <p className="min-w-0 flex-1 basis-60">{run.reason}</p>
           {onRetry && <button type="button" disabled={busy} onClick={onRetry} className={primary}>Try again</button>}
         </div>
       )}

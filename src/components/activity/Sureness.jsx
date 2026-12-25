@@ -12,7 +12,6 @@ export default function Sureness({ className = '' }) {
   return (
     <section className={`flex flex-col bg-paper ${card} ${className}`}>
       <h2 className={heading}>{agreed ? `Two models agree on ${agreed} of ${read.length}` : 'How sure I am'}</h2>
-      <p className="mt-2.5 max-w-[58ch] text-[14px] leading-[21px] text-pretty text-mute">Two models from different makers sort every email, and neither knows what the other one says. If they do not agree, a judge decides, and I tell you.</p>
       <div aria-hidden="true" className="mt-4 flex h-2 gap-0.5">
         {rows.filter((d) => d.n).map((d) => <span key={d.id} className="transition-[flex-grow] duration-500 first:rounded-l-[4px] last:rounded-r-[4px]" style={{ flexGrow: d.n, flexBasis: 0, background: d.color }} />)}
       </div>

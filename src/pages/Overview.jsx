@@ -1,18 +1,17 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import CategoryIcon from '../components/app/CategoryIcon.jsx'
+import Avatar from '../components/app/Avatar.jsx'
 import { ConnectGmail, GmailPill } from '../components/app/GmailAccount.jsx'
-import { Check, Due, Fact, Level, Nothing, Page, card, heading, quiet } from '../components/app/parts.jsx'
-import Briefing from '../components/overview/Briefing.jsx'
+import { Open } from '../components/app/Open.jsx'
+import { Due, Fact, Page, card, heading, quiet } from '../components/app/parts.jsx'
+import { FitBars } from '../components/jobs/Fit.jsx'
+import Briefing, { Start } from '../components/overview/Briefing.jsx'
+import First from '../components/overview/First.jsx'
 import Pipeline from '../components/overview/Pipeline.jsx'
 import SortFlow from '../components/overview/SortFlow.jsx'
 import Week from '../components/overview/Week.jsx'
-import { Levels, PerDay } from '../components/overview/charts.jsx'
-import { FitBars } from '../components/jobs/Fit.jsx'
-import Avatar from '../components/app/Avatar.jsx'
 import { Icon, icons } from '../components/ui.jsx'
 import { describeRun } from '../lib/activity.js'
-import { byPoints, count, when } from '../lib/inbox.js'
 import { sortJobs, way } from '../lib/jobs.js'
 import { useApp } from '../lib/store.jsx'
 
@@ -27,70 +26,17 @@ function Card({ title, aside, className = '', children }) {
   )
 }
 
-/* The most important tasks. They can be ticked off here. */
-function Attention({ className }) {
-  const { tasks, briefing, changeTask } = useApp()
-  // About as many as fit beside the briefing, so neither box has an empty end.
-  const first = [...tasks].sort(byPoints).slice(0, Math.min(6, Math.max(4, (briefing?.points.length ?? 0) + 1)))
-  return (
-    <Card title="Needs your attention" className={className} aside={tasks.length > first.length && <Link to="/tasks" className={all}>Show all {tasks.length}</Link>}>
-      <ul className="-mx-2">
-        {first.map((t) => (
-          <li key={t.key} className="flex items-center rounded-[14px] transition-colors hover:bg-page">
-            <Check email={t} onDone={() => changeTask(t, { done: true })} />
-            <Link to={t.to} className="flex min-w-0 flex-1 gap-x-3 gap-y-1.5 py-2.5 pr-2.5 pl-0.5 max-sm:flex-col max-sm:items-start sm:items-center">
-              <span className="min-w-0 flex-1 max-sm:w-full">
-                <span className="block text-[14px] leading-5 font-medium">{t.title}</span>
-                <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] leading-[17px] text-mute"><CategoryIcon name={t.icon} className="size-3.5" /><span className="truncate">{t.sender}{t.reply?.status === 'waiting' && ', reply ready'}</span></span>
-              </span>
-              {t.due ? <Due email={t} /> : t.level === 'Critical' && <Level level={t.level} />}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {!first.length && <Nothing>Nothing needs you right now.</Nothing>}
-    </Card>
-  )
-}
-
-/* What the agent did lately, one sentence for each run. */
-function Activity({ className }) {
-  const { runs, replies, jobs, startAgent, startJobs, step } = useApp()
-  const finished = runs.filter((r) => r.state !== 'working').slice(0, jobs.length ? 5 : 3)
-  return (
-    <Card title="What I did lately" className={className} aside={runs.length > 0 && <Link to="/activity" className={all}>Show how</Link>}>
-      <ol>
-        {finished.map((run, i) => {
-          const failed = run.state !== 'done'
-          return (
-            <li key={run.id} className="relative flex gap-3.5 pb-3 last:pb-0">
-              {i < finished.length - 1 && <span aria-hidden="true" className="absolute top-8 bottom-0 left-4 w-px bg-line" />}
-              <span className={`grid size-8 shrink-0 place-items-center rounded-full ${failed ? 'bg-well text-ink' : 'bg-page text-soft'}`}><Icon path={failed ? icons.alert : run.kind === 'jobs' ? icons.jobs : icons.mail} /></span>
-              <div className="min-w-0 flex-1 text-[14px] leading-5">
-                <Link to={`/activity?run=${run.id}`} className="block text-pretty underline-offset-4 hover:underline">{describeRun(run, replies).trouble ? describeRun(run, replies).reason : describeRun(run, replies).story}</Link>
-                <p className="mt-0.5 text-[13px] leading-[18px] text-mute"><span className="inline-block first-letter:uppercase">{when(run.started_at)}</span>{run.auto && ', by itself'}</p>
-              </div>
-              {failed && i === 0 && ['inbox', 'jobs'].includes(run.kind) && <button type="button" disabled={Boolean(step)} onClick={() => (run.kind === 'jobs' ? startJobs() : startAgent())} className={`${quiet} !h-8 !px-3 !text-[13px]`}>Try again</button>}
-            </li>
-          )
-        })}
-      </ol>
-      {!finished.length && <Nothing>My next run will be written down here.</Nothing>}
-    </Card>
-  )
-}
-
 /* The user's own jobs on their path. Below it, what is going on and the open jobs that fit best. */
-function Jobs({ className }) {
+function Jobs() {
   const { jobs } = useApp()
   const { mine = [], open = [] } = Object.fromEntries(sortJobs(jobs, null, '').map((part) => [part.id, part.jobs]))
   const going = mine.slice(0, 2)
   const first = [...going, ...open.filter((j) => !j.warning).slice(0, 3 - going.length)]
   return (
-    <Card title={mine.length ? count(mine.length, 'job application') : open.length ? count(open.length, 'open job') : 'Your job search'} className={className} aside={jobs.length > 0 && <Link to="/jobs" className={all}>Show all jobs</Link>}>
+    <Card title="Jobs" aside={jobs.length > 0 && <Link to="/jobs" className={all}>All {jobs.length}</Link>}>
       {jobs.length ? (
         <>
-          <ol className="relative -mx-2 grid grid-cols-6 text-center text-[12px] leading-[18px] max-[360px]:text-[10px] sm:text-[13px]">
+          <ol className="relative -mx-2 grid grid-cols-6 text-center text-[12px] leading-[18px] max-[360px]:text-[10px]">
             <span aria-hidden="true" className="absolute inset-x-[8.3%] top-4 h-px bg-edge" />
             {way.map((s) => {
               const n = jobs.filter((j) => j.status === s.id).length
@@ -100,23 +46,33 @@ function Jobs({ className }) {
           <ul className="mt-4 space-y-1.5">
             {first.map((j) => (
               <li key={j.id}>
-                <Link to={`/jobs?job=${j.id}`} className="flex items-center gap-3 rounded-[14px] bg-page p-2 pr-3 transition-colors hover:bg-well">
+                <Open to={`/jobs?job=${j.id}`} className="flex items-center gap-3 rounded-[14px] bg-page p-2 pr-3 transition-colors hover:bg-well">
                   <Avatar name={j.company} className="size-9 rounded-[10px] bg-white text-[14px]" />
                   <span className="min-w-0 flex-1"><span className="block truncate text-[14px] leading-5 font-medium">{j.title}</span><span className="block truncate text-[13px] leading-[18px] text-mute">{j.company}</span></span>
                   {j.open && j.fit ? <span className="flex shrink-0 items-end gap-2 text-[14px] leading-4 font-medium tabular-nums"><FitBars fit={j.fit} />{j.score !== null && `${j.score}%`}</span>
-                    : <span className={`shrink-0 rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] font-medium ${j.stage.tone}`}>{j.stage.name}</span>}
-                </Link>
+                    : j.due ? <Due email={{ deadline: j.due }} />
+                      : <span className={`shrink-0 rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] font-medium ${j.stage.tone}`}>{j.stage.name}</span>}
+                </Open>
               </li>
             ))}
           </ul>
         </>
-      ) : (
-        <div className="flex flex-col items-start gap-3.5">
-          <p className="max-w-[64ch] text-[14px] leading-[21px] text-soft">I can go through your job emails and make one list: the jobs you applied for, and open jobs with what they ask for and how well they fit you.</p>
-          <Link to="/jobs" className={quiet}>Find my jobs</Link>
-        </div>
-      )}
+      ) : <Link to="/jobs" className={`${quiet} self-start`}><Icon path={icons.search} />Find jobs in my emails</Link>}
     </Card>
+  )
+}
+
+/* If the last run stopped, the user can start it again from here. */
+function Trouble() {
+  const { runs, replies, step, startAgent, startJobs } = useApp()
+  const last = runs.find((r) => r.state !== 'working')
+  const run = last && describeRun(last, replies)
+  if (!run?.trouble || step || !['inbox', 'jobs'].includes(run.kind)) return null
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[16px] bg-red-tint p-3 pl-4 text-[14px] leading-5">
+      <Icon path={icons.alert} className="size-[18px] text-red" /><p className="min-w-0 flex-1 basis-52">{run.reason}</p>
+      <button type="button" onClick={() => (run.kind === 'jobs' ? startJobs() : startAgent())} className={`${quiet} !h-9 !text-[13px]`}>Try again</button>
+    </div>
   )
 }
 
@@ -126,34 +82,33 @@ function greeting() {
 }
 
 export default function Overview() {
-  const { user, emails, tasks } = useApp()
+  const { user, emails, step, startAgent } = useApp()
   const { gmail } = user
-  useEffect(() => { document.title = 'Overview | ARCMAIL' }, [])
-
+  useEffect(() => { document.title = 'Home | ARCMAIL' }, [])
   const read = emails.filter((e) => e.read)
-  const open = read.filter((e) => !e.done)
-  const due = tasks.filter((t) => t.dueRank >= 0).length
-  const calm = open.filter((e) => !e.needs_action).length
-  const lead = !gmail ? 'These are sample emails, so you can look around. Connect Gmail to see your own.'
-    : !read.length ? 'Your emails are here. Let me read them and I tell you what needs you.'
-      : tasks.length ? `${count(tasks.length, 'thing needs', 'things need')} you${due ? `, and ${due} of them ${due === 1 ? 'is' : 'are'} due this week` : ''}.${calm ? ` ${count(calm, 'email')} can wait.` : ''}`
-        : 'Nothing needs you. Enjoy the quiet.'
-
   return (
-    <Page name={`${greeting()}, ${user.name.split(' ')[0]}`} lead={lead} chips={gmail ? <GmailPill /> : <Fact icon={icons.spark} color="bg-ink">Sample emails</Fact>} action={!gmail && <ConnectGmail />}>
-      <Pipeline />
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Briefing className={read.length ? '' : 'xl:col-span-2'} />
+    <Page
+      name={`${greeting()}, ${user.name.split(' ')[0]}`} chips={gmail ? <GmailPill /> : <Fact icon={icons.spark}>Sample emails</Fact>}
+      action={(
+        <>
+          {read.length > 0 && <Briefing />}
+          {gmail?.active && read.length > 0 && <button type="button" disabled={Boolean(step)} onClick={() => startAgent()} className={quiet}><Icon path={icons.refresh} />Check mail</button>}
+          {!gmail && <ConnectGmail />}
+        </>
+      )}
+    >
+      {/* On phones the first task comes before the way of the emails, so nobody has to scroll to it. */}
+      <div className="flex flex-col gap-4">
+        <div className={read.length > 0 && !step ? 'max-sm:order-1' : ''}><Pipeline /></div>
+        <Trouble />
+        <Start />
+        {read.length > 0 && <First />}
         {read.length > 0 && (
-          <>
-            <Attention />
-            <Card title="Every email finds its place" className="xl:col-span-2" aside={<Link to="/categories" className={all}>Change categories</Link>}><SortFlow emails={read} /></Card>
-            <Card title="Due this week"><Week /></Card>
-            <Card title={count(open.length, 'open email')} aside={<Link to="/priority" className={all}>Show by priority</Link>}>{open.length ? <Levels emails={open} /> : <Nothing>Everything is done.</Nothing>}</Card>
+          <div className="grid gap-4 max-sm:order-1 @4xl:grid-cols-2">
+            <Card title="This week"><Week /></Card>
             <Jobs />
-            <Activity />
-            <Card title="Emails per day" className="xl:col-span-2" aside={<span className="shrink-0 text-[13px] text-mute">Newest on the right</span>}><PerDay emails={emails} /></Card>
-          </>
+            <Card title="Every email finds its place" className="@4xl:col-span-2" aside={<Link to="/categories" className={all}>Edit</Link>}><SortFlow emails={read} /></Card>
+          </div>
         )}
       </div>
     </Page>

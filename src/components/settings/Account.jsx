@@ -13,7 +13,7 @@ import { Part, text } from './parts.jsx'
 
 /* The person, and what they can do for a job. */
 export function You() {
-  const { user, profile, saveName } = useApp()
+  const { user, profile, saveName, signOut } = useApp()
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
   const name = useDraft(user.name, async (name) => {
@@ -30,9 +30,11 @@ export function You() {
       <p className="mt-3.5 flex items-center gap-2 text-[14px] leading-5 text-soft">{user.has_google ? <GmailMark className="h-3 w-4" /> : <Icon path={icons.mail} />}<span className="min-w-0 truncate" title={user.email}>{user.email}</span></p>
       <div className="mt-5 border-t border-line pt-5">
         <h3 className="text-[15px] leading-6 font-normal tracking-[-0.015em]">Your job profile</h3>
-        <p className="mt-0.5 text-[14px] leading-[21px] text-pretty text-mute">{!profile ? 'With a profile I compare every job with what you can do.' : [profile.about.headline, profile.about.skills.length && count(profile.about.skills.length, 'skill')].filter(Boolean).join('. ')}</p>
+        <p className="mt-0.5 text-[14px] leading-[21px] text-pretty text-mute">{!profile ? 'Shows which jobs fit you' : [profile.about.headline, profile.about.skills.length && count(profile.about.skills.length, 'skill')].filter(Boolean).join('. ')}</p>
         <button type="button" onClick={() => setOpen(true)} className={`mt-3.5 ${quiet}`}><Icon path={profile ? icons.pen : icons.plus} />{profile ? 'Edit my profile' : 'Make a profile'}</button>
       </div>
+      {/* On wide screens it stands in the menu. */}
+      <button type="button" onClick={signOut} className={`mt-4 lg:hidden ${quiet}`}><Icon path={icons.out} />Sign out</button>
       {open && <ProfileSheet onClose={() => setOpen(false)} />}
     </Part>
   )
@@ -141,9 +143,9 @@ export function Data() {
     setBusy(false)
   }
   return (
-    <Part id="data" name="Your data belongs to you" ground="border border-edge">
+    <Part id="data" name="Your data" ground="border border-edge">
       <div className="mt-1 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <p className={`${text} text-mute`}>Download everything I know about you, or delete your account with all of it. Your emails in Gmail stay as they are.</p>
+        <p className={`${text} text-mute`}>Your emails in Gmail stay as they are.</p>
         <div className="flex flex-wrap gap-2">
           <a href="/api/account/export" download="arcmail-data.json" className={quiet}><Icon path={icons.save} />Download my data</a>
           {!asking && <button type="button" onClick={() => setAsking(true)} className={quiet}><Icon path={icons.bin} />Delete my account</button>}

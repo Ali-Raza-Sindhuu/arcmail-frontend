@@ -19,7 +19,6 @@ export function Levels({ emails }) {
             <Link to={`/inbox?level=${l.id}`} className="group block">
               <Rolling value={l.n} className="text-[24px] leading-7 font-normal tracking-[-0.03em]" />
               <span className="flex items-center gap-2 text-[14px] leading-5 font-medium"><span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ background: l.color }} /><span className="underline-offset-4 group-hover:underline">{l.name}</span></span>
-              <span className="block text-[13px] leading-[18px] text-mute">{l.note}</span>
             </Link>
           </li>
         ))}

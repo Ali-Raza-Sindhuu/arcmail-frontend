@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { count } from '../../lib/inbox.js'
+import { count, heatOf } from '../../lib/inbox.js'
 import { byDate, calendarFile, dayAfter, sameDay, saveFile } from '../../lib/tasks.js'
 import { notify } from '../Toaster.jsx'
 import { card, heading } from '../app/parts.jsx'
@@ -47,16 +47,16 @@ export default function Month({ tasks, className = '' }) {
               className={`flex h-12 flex-col items-center justify-center rounded-[13px] text-[14px] font-medium tabular-nums transition-colors ${here ? 'bg-ink text-white' : sameDay(day, today) ? 'bg-well' : 'hover:bg-page'} ${day.getMonth() !== shown.getMonth() && !here ? 'text-[#8a8a8a]' : ''}`}
             >
               {day.getDate()}
-              <span aria-hidden="true" className="mt-1 flex h-1.5 gap-[3px]">{own.slice(0, 4).map((t) => <span key={t.key} style={{ background: t.done ? undefined : t.look.bar }} className={`size-1.5 rounded-full ${t.done ? 'bg-edge' : ''}`} />)}</span>
+              <span aria-hidden="true" className="mt-1 flex h-1.5 gap-[3px]">{own.slice(0, 4).map((t) => <span key={t.key} className={`size-1.5 rounded-full ${t.done ? 'bg-edge' : { now: 'bg-red', soon: 'bg-[#d97a1c]' }[heatOf(t)] ?? 'bg-[#8a8a8a]'}`} />)}</span>
             </button>
           )
         })}
       </div>
       <div className="mt-4 border-t border-line pt-3">
         <h3 className="text-[14px] leading-5 font-normal">{sameDay(picked, today) ? 'Today' : picked.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-        <DayList day={picked} tasks={on(picked)} />
+        <DayList tasks={on(picked)} />
       </div>
-      {open.length > 0 && <button type="button" onClick={save} className="mt-3 text-[14px] font-medium underline underline-offset-4">Take all dates to my calendar</button>}
+      {open.length > 0 && <button type="button" onClick={save} className="mt-3 flex items-center gap-2 text-[13px] font-medium text-mute transition-colors hover:text-ink"><Icon path={icons.save} />Save to my calendar</button>}
     </section>
   )
 }

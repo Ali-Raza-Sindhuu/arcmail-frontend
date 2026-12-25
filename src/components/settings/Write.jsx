@@ -11,7 +11,7 @@ import { primary, quiet } from '../app/parts.jsx'
 import { ease } from '../motion.jsx'
 import Avatar from '../app/Avatar.jsx'
 import { Icon, icons } from '../ui.jsx'
-import { Part, Toggle, text, useSaving } from './parts.jsx'
+import { Part, Toggle, useSaving } from './parts.jsx'
 
 const MOST = 8
 /* The same answer in the three tones. The AI gets the same description of each tone, but writes its own words. */
@@ -36,7 +36,7 @@ function Letter({ tone, name }) {
           </motion.div>
         </AnimatePresence>
       </div>
-      <figcaption className="mt-2.5 ml-10 text-[13px] leading-[18px] text-mute">An example, so you see the tone</figcaption>
+      <figcaption className="mt-2.5 ml-10 text-[13px] leading-[18px] text-mute">Example</figcaption>
     </figure>
   )
 }
@@ -99,10 +99,9 @@ function Style({ notes, save }) {
     <div className="mt-5 border-t border-line pt-4 text-[14px]">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] leading-6 font-normal tracking-[-0.015em]">What makes it sound like you</h3>
-          <p className="max-w-[52ch] text-[13px] leading-[19px] text-pretty text-mute">When you change my replies, I can learn from it. The replies you changed go to the AI once, when you press the button.</p>
+          <h3 className="text-[15px] leading-6 font-normal tracking-[-0.015em]">Your style</h3>
         </div>
-        <button type="button" disabled={busy || Boolean(found)} onClick={learn} className={`${quiet} !h-9 !text-[13px]`}><Icon path={icons.spark} />{busy ? 'I compare them' : 'Learn from my changes'}</button>
+        <button type="button" disabled={busy || Boolean(found)} onClick={learn} title="The replies you changed go to the AI once" className={`${quiet} !h-9 !text-[13px]`}><Icon path={icons.spark} />{busy ? 'One moment' : 'Learn from my changes'}</button>
       </div>
       {hint && <p role="status" className="mt-3 leading-5">{hint}</p>}
       {found ? <Found found={found} known={notes} onDrop={() => setFound(null)} onKeep={(kept) => { save({ style: kept.slice(0, MOST) }); setFound(null) }} /> : (
@@ -117,7 +116,7 @@ function Style({ notes, save }) {
           {notes.length < MOST && (
             <form onSubmit={add} className="relative mt-3 max-w-[30rem]">
               <label htmlFor="note" className="sr-only">Your own note</label>
-              <input id="note" value={own} maxLength={160} onChange={(e) => setOwn(e.target.value)} placeholder="Or tell me: start with Salam, keep it short" className={`h-11 pr-12 !text-[14px] max-lg:!text-base ${field}`} />
+              <input id="note" value={own} maxLength={160} onChange={(e) => setOwn(e.target.value)} placeholder="Start with Salam, keep it short" className={`h-11 pr-12 !text-[14px] max-lg:!text-base ${field}`} />
               <button type="submit" aria-label="Add the note" disabled={own.trim().length < 3} className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-[10px] bg-ink text-white transition-opacity disabled:opacity-25"><Icon path={icons.plus} /></button>
             </form>
           )}
@@ -134,17 +133,16 @@ export default function Write() {
   const sign = useDraft(preferences.sign_as, (sign_as) => save({ sign_as }))
   const about = useDraft(preferences.about, (about) => save({ about }))
   return (
-    <Part id="write" name="I write like you" saved={saved}>
-      <p className={`${text} text-mute`}>My replies wait on your desk until you approve them.</p>
+    <Part id="write" name="Replies" saved={saved}>
       <div className="mt-3.5 grid gap-x-8 gap-y-5 xl:grid-cols-2">
         <div className="min-w-0 space-y-4 text-[14px]">
           <Choice label="Tone" options={tones} value={preferences.tone} onPick={(tone) => save({ tone })} ground="bg-well" className="!text-[14px]" />
-          <label className="block font-medium">Name under a reply<input {...sign} maxLength={100} placeholder={name} className={`mt-1.5 h-11 font-normal ${field}`} /></label>
-          <label className="block font-medium">What I should know about you
+          <label className="block font-medium">Your name in replies<input {...sign} maxLength={100} placeholder={name} className={`mt-1.5 h-11 font-normal ${field}`} /></label>
+          <label className="block font-medium">About you
             <textarea {...about} rows={3} maxLength={600} placeholder="I study computer science in Lahore. I have time on Tuesday and Thursday afternoons." className={`mt-1.5 field-sizing-content max-h-44 min-h-[5.6rem] resize-none py-2.5 leading-[22px] font-normal ${field}`} />
-            <span className="mt-1.5 block text-[13px] leading-[18px] font-normal text-pretty text-mute">I use it only if it helps an answer. It goes to the AI with every reply, so please no secrets.</span>
+            <span className="mt-1.5 block text-[13px] leading-[18px] font-normal text-pretty text-mute">The AI sees this with every reply. No secrets, please.</span>
           </label>
-          <Toggle on={preferences.write_replies} onChange={(write_replies) => save({ write_replies })} note={preferences.write_replies ? 'As soon as an email waits for your answer' : 'I wait until you ask me, or a rule does'}>Write replies by myself</Toggle>
+          <Toggle on={preferences.write_replies} onChange={(write_replies) => save({ write_replies })}>Write replies without asking</Toggle>
         </div>
         <Letter tone={preferences.tone} name={sign.value.trim() || name} />
       </div>

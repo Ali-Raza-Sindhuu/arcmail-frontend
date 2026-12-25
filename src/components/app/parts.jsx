@@ -1,7 +1,9 @@
-/* The building blocks of the signed-in pages. Only white, black and gray: black is for what can be pressed, cards are white.
-   Headings are light and small, so the content comes first. */
+/* The building blocks of the signed-in pages. White, black and gray: black is for what can be pressed, cards are white.
+   Color is a signal and nothing else: red is for now, orange is for soon. It always comes with an icon or a word.
+   Pages show what to do. Explanations are folded, see Fold. */
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { levelById } from '../../lib/inbox.js'
+import { closeOf, dueWhen, leftOf, levelById } from '../../lib/inbox.js'
 import { ease } from '../motion.jsx'
 import { Icon, icons } from '../ui.jsx'
 import CategoryIcon from './CategoryIcon.jsx'
@@ -14,13 +16,15 @@ export const title = 'text-[26px] leading-8 font-normal tracking-[-0.03em] text-
 /* A small heading inside a card. */
 export const small = 'text-[15px] leading-6 font-normal tracking-[-0.01em]'
 
-/* A page of cards on the grey ground, with the faint squares of the home page behind its first lines. */
-export function Page({ name, lead, chips, action, children }) {
+/* A page of cards on the grey ground, with the faint squares of the home page behind its first lines.
+   It makes room for the panel at the side, so its parts look at the width of the page (@4xl) and not at the one of the screen. */
+export function Page({ name, lead, chips, action, tabs, children }) {
   return (
-    <main className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-32 sm:px-7 lg:h-svh lg:pr-9 lg:pb-14 lg:pl-5">
+    <main className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-32 transition-[padding] duration-300 sm:px-7 lg:h-svh lg:pr-[calc(var(--side,0px)+2rem)] lg:pb-14 lg:pl-5">
       <div aria-hidden="true" className="squares pointer-events-none absolute inset-x-0 top-0 h-[20rem] [mask-image:linear-gradient(#000_30%,transparent)]" />
-      <div className="relative mx-auto max-w-[82rem]">
-        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-6 pb-5 lg:pt-8 lg:pb-6">
+      <div className="relative mx-auto max-w-[82rem] lg:@container">
+        {tabs}
+        <header className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pb-5 lg:pb-6 ${tabs ? 'pt-5' : 'pt-6 lg:pt-8'}`}>
           <div className="min-w-0">
             {chips && <div className="mb-3 flex flex-wrap gap-2">{chips}</div>}
             <h1 className={title}>{name}</h1>
@@ -31,6 +35,19 @@ export function Page({ name, lead, chips, action, children }) {
         {children}
       </div>
     </main>
+  )
+}
+
+/* What only some people want to read. It stays closed until somebody asks for it. */
+export function Fold({ name, icon, aside, open = false, className = '', children }) {
+  return (
+    <details open={open} className={`group/fold ${className}`}>
+      <summary className="flex min-h-10 list-none items-center gap-2.5 text-[14px] leading-5 text-soft transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+        {icon && <Icon path={icon} className="size-4" />}<span className="min-w-0">{name}</span>{aside && <span className="text-[13px] text-mute">{aside}</span>}
+        <Icon path={icons.down} className="ml-auto size-4 text-mute transition-transform group-open/fold:rotate-180" />
+      </summary>
+      <div className="pt-2 pb-1">{children}</div>
+    </details>
   )
 }
 
@@ -58,14 +75,42 @@ export function Fact({ icon, color = 'bg-ink', children }) {
   )
 }
 
+const chip = 'inline-flex shrink-0 items-center gap-1 rounded-[8px] px-2 py-0.5 text-[12px] leading-[18px] font-medium whitespace-nowrap'
+const signs = { Critical: icons.bang, High: icons.up }
 export function Level({ level, className = '' }) {
-  return <span className={`shrink-0 rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] font-medium ${levelById[level].tag} ${className}`}>{level}</span>
+  return <span className={`${chip} ${levelById[level].tag} ${className}`}>{signs[level] && <Icon path={signs[level]} className="size-3 [stroke-width:2.6]" />}{level}</span>
 }
 
-export function Due({ email, className = '' }) {
-  if (!email.dueWhen || email.done) return null
-  const tone = email.late || email.dueRank === 0 ? 'text-ink ring-1 ring-ink ring-inset' : 'bg-ink/[0.08] text-soft'
-  return <span className={`shrink-0 rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] font-medium whitespace-nowrap ${tone} ${className}`}>{email.late ? 'Late, ' : 'Due '}{email.dueWhen}</span>
+/* The time, again every half minute, so "2 h left" stays true while a page is open. */
+export function useNow() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
+const hot = { over: 'bg-red text-white', hot: 'bg-red text-white', now: 'bg-red-tint text-red', soon: 'bg-amber-tint text-amber' }
+/* The time that is left. The closer it is, the stronger its color. `email` can be a task as well. On a colored box, `raised` makes the pale ones white. */
+export function Due({ email, raised = false, className = '' }) {
+  const now = useNow()
+  if (!email.deadline || email.done) return null
+  const close = closeOf(email.deadline, now)
+  const asks = email.needs_action !== false
+  // An old date in an email that wants nothing says nothing.
+  if (close === 'over' && !asks) return null
+  return <span title={`Due ${dueWhen(email.deadline)}`} className={`${chip} tabular-nums ${(asks && hot[close]) || 'bg-ink/[0.07] text-soft'} ${raised && !(asks && (close === 'over' || close === 'hot')) ? '!bg-paper' : ''} ${className}`}><Icon path={icons.clock} className="size-3.5" />{leftOf(email.deadline, now)}</span>
+}
+
+/* Small marks for a line in a list. The words are there for a cursor and for screen readers. */
+export function Marks({ email }) {
+  return (
+    <>
+      {email.warning && <span className={`${chip} bg-red-tint text-red`}><Icon path={icons.alert} className="size-3.5" />Trick?</span>}
+      {(email.draft || email.reply?.status === 'waiting') && !email.done && <span title="Reply ready" className="grid size-[22px] shrink-0 place-items-center rounded-[8px] bg-ink/[0.07] text-soft"><Icon path={icons.pen} className="size-3.5" /><span className="sr-only">Reply ready</span></span>}
+    </>
+  )
 }
 
 export function GroupChip({ group, short = false, className = '' }) {

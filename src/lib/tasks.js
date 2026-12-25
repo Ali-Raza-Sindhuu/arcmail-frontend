@@ -1,5 +1,5 @@
 import { look } from '../data/categories.js'
-import { dueWhen, timeOf } from './inbox.js'
+import { dueWhen, heatOf, timeOf } from './inbox.js'
 
 const HOUR = 36e5
 /* How close a date is: 0 is within a day, 1 within three days, 2 within a week. Later, past or none is -1. */
@@ -43,6 +43,15 @@ export function makeTasks(emails, jobs) {
   })
 }
 
+/* The next step of a job in the list of open tasks. An email the task came from may know another date than the job, so every page asks here. */
+export const stepOf = (job, tasks) => tasks.find((t) => t.kind === 'job' && t.id === job.id) ?? tasks.find((t) => t.kind === 'email' && job.emails.some((e) => e.email_id === t.id && e.kind !== 'opening'))
+/* The date that counts now: the last day to apply, or the date of the next step. */
+export function dateOf(job, tasks) {
+  if (job.over || job.warning) return null
+  if (job.open) return job.applyLate ? null : job.apply_by
+  return stepOf(job, tasks)?.deadline ?? null
+}
+
 export const byDate = (a, b) => a.due - b.due
 export const sameDay = (a, b) => Boolean(a && b) && a.toDateString() === b.toDateString()
 export const wholeDay = (date) => timeOf(date) === '23:59'
@@ -52,11 +61,11 @@ export function dayAfter(date, days) {
   return next
 }
 
-/* "19 hours", "2 days", "40 minutes" */
-export function timeLeft(date) {
-  const minutes = Math.max(1, Math.round((date - Date.now()) / 60_000))
-  const [n, unit] = minutes < 60 ? [minutes, 'minute'] : minutes < 48 * 60 ? [Math.round(minutes / 60), 'hour'] : [Math.round(minutes / 1440), 'day']
-  return `${n} ${unit}${n === 1 ? '' : 's'}`
+const rank = { now: 0, soon: 1 }
+/* What burns comes first, then the closest date, then the most points. */
+export function byUrgency(a, b) {
+  const now = Date.now()
+  return (rank[heatOf(a, now)] ?? 2) - (rank[heatOf(b, now)] ?? 2) || (a.due ?? 8e15) - (b.due ?? 8e15) || b.total - a.total
 }
 
 /* --- calendars --- */

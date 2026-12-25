@@ -14,7 +14,7 @@ const small = `${quiet} !h-8 shrink-0 !px-3 !text-[13px]`
 /* Emails that no model could read. They do not hold up the others, and the user can have them tried again. */
 function Lost({ list, name, onRetry }) {
   return (
-    <div className="mt-2 flex items-center gap-3 rounded-[16px] bg-well p-2.5 pl-3.5 text-[14px] leading-5">
+    <div className="mt-2 flex items-center gap-3 rounded-[16px] bg-red-tint p-2.5 pl-3.5 text-[14px] leading-5">
       <span className="min-w-0 flex-1"><span className="block font-medium text-ink">{count(list.length, name)} could not be read</span><span className="block truncate text-[13px] leading-[18px] text-soft">{listed(list.slice(0, 2).map((e) => e.subject))}</span></span>
       <button type="button" onClick={onRetry} className={small}>Try again</button>
     </div>
@@ -32,8 +32,8 @@ export default function RunList({ runs, lostJobs, current, onPick }) {
   const days = [...new Set(shown.map((r) => dayName(r.started_at)))].map((day) => [day, shown.filter((r) => dayName(r.started_at) === day)])
 
   return (
-    <section aria-label="History" className={`flex flex-col bg-paper xl:min-h-[31rem] ${card} !pb-3`}>
-      <h2 className={heading}>What I did</h2>
+    <section aria-label="History" className={`flex flex-col bg-paper @4xl:min-h-[31rem] ${card} !pb-3`}>
+      <h2 className={heading}>History</h2>
       {step ? (
         <p role="status" className="mt-4 flex items-center gap-3 rounded-[16px] bg-page p-3 text-[14px] leading-5 font-medium"><span aria-hidden="true" className="size-2.5 shrink-0 animate-pulse rounded-full bg-ink" />{working(step, user.gmail)}</p>
       ) : (
@@ -45,7 +45,7 @@ export default function RunList({ runs, lostJobs, current, onPick }) {
       )}
       {trouble.length > 0 && trouble.length < runs.length && <Choice label="Show" options={[['all', 'Everything'], ['trouble', `Trouble ${trouble.length}`]]} value={only} onPick={setOnly} className="mt-4" />}
 
-      <div className="relative -mx-3 mt-3 min-h-0 flex-1 overflow-y-auto max-xl:max-h-[22rem] xl:max-h-none xl:basis-0">
+      <div className="relative -mx-3 mt-3 min-h-0 flex-1 overflow-y-auto max-h-[22rem] @4xl:max-h-none @4xl:basis-0">
         {days.map(([day, list]) => (
           <section key={day} aria-label={day}>
             <h3 className="sticky top-0 z-10 bg-paper px-3 py-1.5 text-[13px] leading-[18px] font-normal text-mute">{day}</h3>
@@ -53,7 +53,7 @@ export default function RunList({ runs, lostJobs, current, onPick }) {
               {list.map((run) => (
                 <li key={run.id}>
                   <button type="button" aria-current={run.id === current?.id} onClick={() => onPick(run.id)} className={`flex w-full gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors ${run.id === current?.id ? 'bg-well' : 'hover:bg-page'}`}>
-                    <span className={`grid size-8 shrink-0 place-items-center rounded-full ${run.trouble ? 'bg-well text-ink' : run.state === 'working' ? 'animate-pulse bg-well text-soft' : 'bg-page text-soft'}`}><Icon path={run.trouble ? icons.alert : pictures[run.kind]} /></span>
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-full ${run.trouble ? 'bg-red-tint text-red' : run.state === 'working' ? 'animate-pulse bg-well text-soft' : 'bg-page text-soft'}`}><Icon path={run.trouble ? icons.alert : pictures[run.kind]} /></span>
                     <span className="min-w-0 flex-1 text-[14px] leading-[19px]">
                       <span className="line-clamp-2">{run.trouble ? run.reason : run.story}</span>
                       <span className="block text-[13px] leading-[18px] text-mute">{run.when.split(' ').at(-1)}{run.auto && ', by itself'}{run.ms && !run.trouble ? `, ${lasted(run.ms)}` : ''}</span>
@@ -64,7 +64,7 @@ export default function RunList({ runs, lostJobs, current, onPick }) {
             </ul>
           </section>
         ))}
-        {!runs.length && <Nothing>My first run will be written down here.</Nothing>}
+        {!runs.length && <Nothing>Nothing yet</Nothing>}
       </div>
     </section>
   )

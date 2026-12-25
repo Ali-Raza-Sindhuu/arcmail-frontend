@@ -36,10 +36,10 @@ export const tellEvent = (event) => tellers[event.did]?.(event) ?? event.did
 
 /* The tabs of the page, and which replies belong there. An email that needs an answer but has none yet is waiting, too. */
 export const desks = [
-  { id: 'waiting', name: 'Waiting', empty: 'Nobody waits for your answer.' },
-  { id: 'approved', name: 'Approved', empty: 'Replies you approve and send yourself wait here until I see them in Gmail.' },
-  { id: 'sent', name: 'Sent', empty: 'Nothing was sent yet.' },
-  { id: 'unsent', name: 'Not sent', empty: 'Replies you throw away land here.' },
+  { id: 'waiting', name: 'Waiting', empty: 'Nobody waits for you' },
+  { id: 'approved', name: 'Approved', empty: 'Nothing approved' },
+  { id: 'sent', name: 'Sent', empty: 'Nothing sent yet' },
+  { id: 'unsent', name: 'Not sent', empty: 'Nothing here' },
 ]
 export function sortReplies(emails, replies) {
   const items = [

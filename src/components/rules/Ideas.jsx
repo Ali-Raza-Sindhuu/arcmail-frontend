@@ -9,7 +9,7 @@ import Avatar from '../app/Avatar.jsx'
 export default function Ideas({ ideas, onTake, onDrop, className = '' }) {
   const { shelf } = useApp()
   const tell = ({ sender, emails, actions }) => (actions.done
-    ? `You mark every email from ${sender} as done, ${emails.length} so far, and none had something to do for you.`
+    ? `You mark all ${emails.length} emails from ${sender} as done.`
     : `You moved ${count(emails.length, 'email')} from ${sender} to ${shelf.byId[actions.category_id]?.path ?? 'another category'}.`)
   return (
     <section className={`flex flex-col bg-paper ${card} ${className}`}>

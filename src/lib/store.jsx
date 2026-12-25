@@ -7,7 +7,7 @@ import { count, describe, listed } from './inbox.js'
 import { describeJob, nameOf, stageById } from './jobs.js'
 import { newsOf, tell } from './notices.js'
 import { describeReply } from './replies.js'
-import { makeTasks } from './tasks.js'
+import { dateOf, makeTasks } from './tasks.js'
 
 const App = createContext(null)
 export const useApp = () => useContext(App)
@@ -97,8 +97,12 @@ export function AppProvider({ children }) {
     })
   }, [data.emails, data.replies, data.user, shelf])
   const replies = useMemo(() => data.replies.map((r) => emails.find((e) => e.id === r.email_id)?.reply ?? describeReply(r, null, data.user?.gmail)), [data.replies, data.user, emails])
-  const jobs = useMemo(() => data.jobs.map(describeJob), [data.jobs])
-  const tasks = useMemo(() => makeTasks(emails, jobs), [emails, jobs])
+  const [jobs, tasks] = useMemo(() => {
+    const jobs = data.jobs.map(describeJob)
+    const tasks = makeTasks(emails, jobs)
+    const open = tasks.filter((t) => !t.done)
+    return [jobs.map((j) => ({ ...j, due: dateOf(j, open) })), tasks]
+  }, [data.jobs, emails])
 
   /* `patch` is { done }, { deadline } or { category_id }. */
   const change = async (id, patch) => {
@@ -198,7 +202,7 @@ export function AppProvider({ children }) {
       if (what === 'reject') notify({ title: 'Thrown away', message: `The reply to ${reply.to_name}`, action: { label: 'Undo', onClick: () => decide({ ...reply, status: 'rejected' }, 'reopen') } })
       else if (saved.status === 'sent') notify({ variant: 'success', title: `Sent to ${reply.to_name}`, message: 'From your Gmail. The task is done.' })
       // The reason stands beside the reply. This is for people who have already gone to another page.
-      else if (saved.error) notify({ variant: 'error', title: 'Your reply needs a look', message: `Something went wrong with the one to ${reply.to_name}.`, action: email && show(`/replies?open=e${email.id}`) })
+      else if (saved.error) notify({ variant: 'error', title: 'Your reply needs a look', message: `Something went wrong with the one to ${reply.to_name}.`, action: email && show(`/inbox?email=${email.id}`) })
       else if (byHand) notify({ variant: 'success', title: copied ? 'Approved and copied' : 'Approved', message: `${copied ? 'Paste it' : 'Copy it'} in Gmail and send it.`, action: email?.url && { label: 'Open Gmail', onClick: () => open(email.url, '_blank', 'noopener') } })
       else if (what === 'approve') notify({ variant: 'success', title: 'Approved', message: 'This is a sample, so nothing was sent.' })
     } catch (error) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { count } from '../../lib/inbox.js'
+import { count, heatOf } from '../../lib/inbox.js'
 import { useApp } from '../../lib/store.jsx'
 import { byDate, dayAfter, sameDay } from '../../lib/tasks.js'
 import DayList from '../tasks/DayList.jsx'
@@ -26,11 +26,11 @@ export default function Week() {
           >
             {date.toLocaleDateString('en-GB', { weekday: 'short' })}
             <span className={`mt-1 text-[16px] leading-5 font-normal ${current === i ? '' : 'text-ink'}`}>{date.getDate()}</span>
-            <span aria-hidden="true" className="mt-1.5 flex h-1 gap-[3px]">{items.slice(0, 3).map((t) => <span key={t.key} className="size-1 rounded-full bg-current" />)}</span>
+            <span aria-hidden="true" className="mt-1.5 flex h-1.5 gap-[3px]">{items.slice(0, 3).map((t) => <span key={t.key} className={`size-1.5 rounded-full ${current === i ? 'bg-current' : { now: 'bg-red', soon: 'bg-[#d97a1c]' }[heatOf(t)] ?? 'bg-[#8a8a8a]'}`} />)}</span>
           </button>
         ))}
       </div>
-      <DayList day={days[current].date} tasks={days[current].items} />
+      <DayList tasks={days[current].items} />
     </>
   )
 }

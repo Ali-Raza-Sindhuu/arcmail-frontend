@@ -1,7 +1,7 @@
-/* The four levels of priority, the most important first. The darker, the more important. */
+/* The four levels of priority, the most important first. Only the first two have a color. */
 export const levels = [
-  { id: 'Critical', name: 'Critical', note: 'Something is lost if you wait', tag: 'bg-ink text-white', color: '#0f0f0f' },
-  { id: 'High', name: 'High', note: 'Somebody is waiting for you', tag: 'bg-[#d3d3d3] text-ink', color: '#6b6b6b' },
+  { id: 'Critical', name: 'Critical', note: 'Something is lost if you wait', tag: 'bg-red-tint text-red', color: '#bd3020' },
+  { id: 'High', name: 'High', note: 'Somebody is waiting for you', tag: 'bg-amber-tint text-amber', color: '#d97a1c' },
   { id: 'Medium', name: 'Medium', note: 'Good to know, no hurry', tag: 'bg-well text-soft', color: '#adadad' },
   { id: 'Low', name: 'Low', note: 'Nothing happens if you skip it', tag: 'bg-page text-mute', color: '#dcdcdc' },
 ]
@@ -27,6 +27,30 @@ export function dueWhen(text) {
   const days = daysUntil(date)
   const day = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' }[days] ?? (days > 1 && days < 7 ? date.toLocaleDateString('en-GB', { weekday: 'long' }) : dayOf(date))
   return timeOf(date) === '23:59' ? day : `${day} ${timeOf(date)}`
+}
+
+const HOUR = 36e5
+export const DAY = 24 * HOUR
+/* The time that is left, as short as it goes: "40 min left", "5 h left", "Tomorrow", "3 days left", "12 Jan", "2 h late". */
+export function leftOf(text, now = Date.now()) {
+  const date = new Date(text)
+  const far = Math.abs(date - now)
+  const days = Math.max(1, Math.abs(daysUntil(date)))
+  const size = far < HOUR ? `${Math.max(1, Math.round(far / 60_000))} min` : far < DAY ? `${Math.round(far / HOUR)} h` : count(days, 'day')
+  if (date < now) return `${size} late`
+  return far < DAY ? `${size} left` : days === 1 ? 'Tomorrow' : days < 14 ? `${size} left` : dayOf(date)
+}
+/* How close a date is: 'over' and 'hot' are filled red, 'now' is red, 'soon' is orange. Everything later has no color. */
+export function closeOf(text, now = Date.now()) {
+  const left = new Date(text) - now
+  return left < 0 ? 'over' : left < 3 * HOUR ? 'hot' : left < DAY ? 'now' : daysUntil(new Date(text)) <= 3 ? 'soon' : null
+}
+/* The one signal of the dashboard, for an email or a task: 'now' is red, 'soon' is orange, null can wait. A date counts only if there is something to do. */
+export function heatOf(item, now = Date.now()) {
+  if (item.done) return null
+  if (item.level === 'Critical' || item.warning) return 'now'
+  const close = item.deadline && item.needs_action !== false ? closeOf(item.deadline, now) : null
+  return close === 'soon' ? 'soon' : close ? 'now' : item.level === 'High' ? 'soon' : null
 }
 
 /* "today 09:12", "yesterday 18:40", "21 Dec 11:05" */

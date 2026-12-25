@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { calendarLink } from '../../lib/tasks.js'
+import { calendarLink, stepOf } from '../../lib/tasks.js'
 import { count } from '../../lib/inbox.js'
 import { nameOfType, stages } from '../../lib/jobs.js'
 import { useApp } from '../../lib/store.jsx'
 import Popover, { Option } from '../app/Popover.jsx'
-import { bar, primary, quiet } from '../app/parts.jsx'
+import { Back, Close } from '../app/Open.jsx'
+import { Due, Fold, bar, primary, quiet } from '../app/parts.jsx'
 import Avatar from '../app/Avatar.jsx'
 import { GmailMark, Icon, icons } from '../ui.jsx'
 import Fit from './Fit.jsx'
@@ -13,7 +14,7 @@ import Way from './Way.jsx'
 
 const siteOf = (link) => new URL(link).hostname.replace(/^www\./, '')
 
-/* The one thing to do now, with its buttons. */
+/* The one thing to do now, with its time and its buttons. */
 function Now({ job }) {
   const { moveJob, tasks, changeTask } = useApp()
   const move = (status) => () => moveJob(job.id, status)
@@ -21,24 +22,22 @@ function Now({ job }) {
   if (job.over) {
     return (
       <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-page p-5">
-        <p className="text-[14px] leading-[21px]"><span className="block font-medium">{job.status === 'passed' ? 'You did not want this one' : 'This application is closed'}</span><span className="text-[14px] text-mute">{job.status === 'passed' ? 'It stays here, so I do not show it to you again.' : 'Nothing is left to do here.'}</span></p>
+        <p className="text-[14px] leading-[21px]">{job.status === 'passed' ? 'Not for you' : 'Closed'}</p>
         {job.status === 'passed' && <button type="button" onClick={move('found')} className={quiet}>Put it back</button>}
       </section>
     )
   }
-  const step = tasks.find((t) => t.kind === 'job' && t.id === job.id)
-  const task = step ?? tasks.find((t) => t.kind === 'email' && job.emails.some((e) => e.email_id === t.id && e.kind !== 'opening'))
-  const until = job.applyWhen && !job.applyLate ? `You can apply until ${job.applyWhen}.` : job.applyLate ? `The last day was ${job.applyWhen}. Maybe it is still open.` : ''
-  const [name, title, note, buttons] = job.warning && job.open ? ['My advice', 'Do not apply here', 'Do not send money, your ID or your bank details, and do not open its links.', <><button key="no" type="button" onClick={move('passed')} className={primary}>Take it off my list</button>{job.status === 'found' && <button key="save" type="button" onClick={move('saved')} className={quiet}>Save it anyway</button>}</>]
-    : job.status === 'found' ? ['Your turn', 'Is this one for you?', until || 'Save it, and it goes to your tasks until you have applied.', <><button key="save" type="button" onClick={move('saved')} className={primary}>Save it</button><button key="no" type="button" onClick={move('passed')} className={quiet}>Not for me</button>{ad}</>]
-    : job.status === 'saved' ? ['What to do next', 'Send your application', until || 'The ad names no last day. Sooner is better.', <><button key="did" type="button" onClick={move('applied')} className={primary}><Icon path={icons.check} />I have applied</button>{ad}</>]
-      : task ? ['What to do next', task.title, task.due ? `${task.late ? 'It was due' : 'Due'} ${task.dueWhen}.` : '', <><button key="done" type="button" onClick={() => changeTask(task, { done: true })} className={primary}><Icon path={icons.check} />Done</button>{task.due && !task.late && <a key="cal" href={calendarLink(task)} target="_blank" rel="noopener noreferrer" className={quiet}><Icon path={icons.calendar} />Add to calendar</a>}{ad}</>]
-        : ['Their turn', job.silent >= 14 ? `No answer for ${count(job.silent, 'day')}` : 'You only have to wait', job.silent >= 14 ? 'A short, friendly question is normal now.' : `${job.appliedLast ? 'You applied' : 'Their last sign was'} ${job.lastWhen}. I tell you when they write.`, ad]
+  const task = stepOf(job, tasks)
+  const until = job.applyLate ? `The last day was ${job.applyWhen}` : ''
+  const [title, note, buttons] = job.warning && job.open ? ['Do not apply here', 'Send no money, no ID and no bank details. Open none of its links.', <><button key="no" type="button" onClick={move('passed')} className={primary}>Take it off my list</button>{job.status === 'found' && <button key="save" type="button" onClick={move('saved')} className={quiet}>Save it anyway</button>}</>]
+    : job.status === 'found' ? ['Is this one for you?', until, <><button key="save" type="button" onClick={move('saved')} className={primary}>Save it</button><button key="no" type="button" onClick={move('passed')} className={quiet}>Not for me</button>{ad}</>]
+    : job.status === 'saved' ? ['Send your application', until, <><button key="did" type="button" onClick={move('applied')} className={primary}><Icon path={icons.check} />I have applied</button>{ad}</>]
+      : task ? [task.title, '', <><button key="done" type="button" onClick={() => changeTask(task, { done: true })} className={primary}><Icon path={icons.check} />Done</button>{task.due && !task.late && <a key="cal" href={calendarLink(task)} target="_blank" rel="noopener noreferrer" className={quiet}><Icon path={icons.calendar} />Add to calendar</a>}{ad}</>]
+        : [job.silent >= 14 ? `No answer for ${count(job.silent, 'day')}` : 'Wait for their answer', job.silent >= 14 ? 'You can ask them now.' : `${job.appliedLast ? 'You applied' : 'Last sign'} ${job.lastWhen}`, ad]
   return (
-    <section className="mt-5 rounded-[16px] bg-page p-4">
-      <h3 className="text-[13px] text-mute">{name}</h3>
-      <p className="mt-1 text-[15px] leading-[22px] font-medium text-balance">{title}</p>
-      {note && <p className={`mt-1 text-[14px] leading-[21px] ${(job.open && job.applySoon) || (task && !job.open && task.dueRank === 0) ? 'text-ink' : 'text-mute'}`}>{note}</p>}
+    <section aria-label="What to do now" className={`mt-5 rounded-[16px] p-4 ${job.warning && job.open ? 'bg-red-tint' : 'bg-page'}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><p className="min-w-0 flex-1 text-[16px] leading-6 font-medium text-balance">{title}</p>{job.due && <Due email={{ deadline: job.due }} />}</div>
+      {note && <p className="mt-1 text-[14px] leading-[21px] text-soft">{note}</p>}
       {buttons && <div className="mt-3 flex flex-wrap gap-2">{buttons}</div>}
     </section>
   )
@@ -50,18 +49,19 @@ export default function JobDetail({ job, onBack, onProfile, onAd }) {
   const [asking, setAsking] = useState(false)
   const facts = [
     [icons.pin, job.location], [icons.laptop, nameOfType[job.work_type]], [icons.jobs, nameOfType[job.job_type]], [icons.person, job.level], [icons.coin, job.salary],
-    [icons.calendar, job.start && `Starts: ${job.start}`], [icons.clock, job.open && job.applyWhen ? `Apply until ${job.applyWhen}` : job.appliedWhen && `Applied ${job.appliedWhen}`],
+    [icons.calendar, job.start && `Starts: ${job.start}`], [icons.clock, !job.open && job.appliedWhen && `Applied ${job.appliedWhen}`],
   ].filter(([, text]) => text)
   const url = job.emails.find((e) => e.url)?.url
   return (
     <article className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className={bar}>
-        <button type="button" onClick={onBack} className="flex h-10 items-center gap-1 rounded-[10px] pr-3 text-[14px] font-medium lg:hidden"><Icon path={icons.back} />Back</button>
+        <Back onBack={onBack} />
         <Popover label={`Stage: ${job.stage.name}. Change it`} look="flex h-9 items-center gap-1.5 rounded-[10px] px-2 text-[14px] font-medium transition-colors hover:bg-page" button={<><span className={`rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] ${job.stage.tone}`}>{job.stage.name}</span><Icon path={icons.down} className="size-3.5 text-mute" /></>}>
           {(close) => stages.map((s) => <Option key={s.id} active={s.id === job.status} onClick={() => { close(); if (s.id !== job.status) moveJob(job.id, s.id) }}>{s.name}</Option>)}
         </Popover>
-        <button type="button" onClick={onAd} className="ml-auto flex h-9 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium transition-colors hover:bg-page"><Icon path={icons.copy} /><span className="max-sm:hidden">Paste the ad</span></button>
-        {url && <a href={url} target="_blank" rel="noopener noreferrer" className="flex h-9 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium transition-colors hover:bg-page"><GmailMark className="h-3 w-4" /><span className="max-sm:hidden">Open in Gmail</span></a>}
+        <button type="button" onClick={onAd} aria-label="Paste the ad" title="Paste the ad" className="ml-auto grid size-9 place-items-center rounded-[10px] text-soft transition-colors hover:bg-page hover:text-ink"><Icon path={icons.copy} /></button>
+        {url && <a href={url} target="_blank" rel="noopener noreferrer" aria-label="Open in Gmail" title="Open in Gmail" className="grid size-9 place-items-center rounded-[10px] transition-colors hover:bg-page"><GmailMark className="h-3 w-4" /></a>}
+        <Close />
       </div>
 
       {/* The space at the end keeps the last lines above a toast. */}
@@ -75,19 +75,18 @@ export default function JobDetail({ job, onBack, onProfile, onAd }) {
         </div>
         {facts.length > 0 && <ul className="mt-4 flex flex-wrap gap-1.5 text-[13px] leading-[18px] text-soft">{facts.map(([icon, text]) => <li key={text} className="flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5"><Icon path={icon} className="size-3.5" />{text}</li>)}</ul>}
 
-        {job.warning && <p role="alert" className="mt-5 flex gap-3 rounded-[18px] bg-well p-4 text-[14px] leading-[21px] text-ink"><Icon path={icons.alert} className="mt-0.5 size-[18px]" /><span><span className="block font-medium">Be careful with this job</span>{job.warning}</span></p>}
+        {job.warning && <p role="alert" className="mt-5 flex gap-3 rounded-[16px] bg-red-tint p-4 text-[14px] leading-[21px]"><Icon path={icons.alert} className="mt-0.5 size-[18px] text-red" /><span><span className="block font-medium text-red">This may be a fake</span>{job.warning}</span></p>}
         {!job.over && <Way job={job} />}
         <Now job={job} />
         {!job.warning && <Fit job={job} onProfile={onProfile} onAd={onAd} />}
 
-        <section className="mt-6">
-          <h3 className="text-[15px] font-normal tracking-[-0.015em]">The work</h3>
-          <p className="mt-2 text-[14px] leading-6 text-pretty text-soft">{job.description ?? 'The emails do not describe it.'}</p>
-        </section>
-        <Notes job={job} />
-        <Story story={job.story} />
+        <div className="mt-6 divide-y divide-line border-y border-line">
+          {job.description && <Fold name="About the work" icon={icons.text}><p className="text-[14px] leading-6 text-pretty text-soft">{job.description}</p></Fold>}
+          <Fold name="Your notes" icon={icons.pen} aside={job.notes ? 'written' : null} open={Boolean(job.notes)}><Notes job={job} /></Fold>
+          <Fold name="Emails and steps" icon={icons.mail} aside={job.story.length}><Story story={job.story} /></Fold>
+        </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5 text-[14px]">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-[14px]">
           {asking ? <><span className="mr-2 text-soft">Remove it with your notes?</span><button type="button" onClick={() => { removeJob(job.id); onBack() }} className={primary}>Remove</button><button type="button" onClick={() => setAsking(false)} className={quiet}>Keep</button></>
             : <button type="button" onClick={() => setAsking(true)} className="flex items-center gap-2 font-medium text-mute underline-offset-4 transition-colors hover:text-ink hover:underline"><Icon path={icons.bin} />Remove from my list</button>}
         </div>

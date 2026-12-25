@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom'
 import { duties, makerOf, shortName, workOf } from '../../lib/activity.js'
 import { count, listed } from '../../lib/inbox.js'
-import { card, heading } from '../app/parts.jsx'
+import { Fold, card, heading } from '../app/parts.jsx'
+import { icons } from '../ui.jsx'
 
 /* Which models see something of the emails, what they do, and what never leaves ARCMAIL. */
 export default function Models({ models, runs, provider, className = '' }) {
   return (
     <section className={`flex flex-col bg-paper ${card} ${className}`}>
-      <h2 className={heading}>Who works for you</h2>
-      <p className="mt-2.5 max-w-[60ch] text-[14px] leading-[21px] text-pretty text-mute">Open AI models, all run by {provider} in the United States. The free plan has a limit for each model, so I share the work out.</p>
+      <h2 className={heading}>AI models</h2>
+      <p className="mt-1 text-[13px] leading-[19px] text-mute">Run by {provider} in the United States</p>
       <ul className="mt-4">
         {workOf(models, runs).map((m) => (
           <li key={m.name} className="border-b border-line py-3">
@@ -23,13 +24,14 @@ export default function Models({ models, runs, provider, className = '' }) {
           </li>
         ))}
       </ul>
-      <h3 className="mt-6 text-[15px] font-normal tracking-[-0.015em]">What they get to see</h3>
-      <ul className="mt-2 space-y-1.5 text-[14px] leading-[21px] text-soft">
-        <li>The sender, the subject and the first lines of each email.</li>
-        <li>The whole text only of job emails, and of emails that get a reply.</li>
-        <li>Never your password, your Gmail access or your address book.</li>
-      </ul>
-      <Link to="/privacy" className="mt-4 self-start text-[14px] font-medium underline underline-offset-4">Read the privacy policy</Link>
+      <Fold name="What they see" icon={icons.shield} className="mt-2">
+        <ul className="space-y-1.5 text-[14px] leading-[21px] text-soft">
+          <li>Sender, subject and first lines of each email</li>
+          <li>The whole text only of job emails, and of emails that get a reply</li>
+          <li>Never your password, your Gmail access or your address book</li>
+        </ul>
+      </Fold>
+      <Link to="/privacy" className="mt-2 self-start text-[13px] text-mute underline underline-offset-4 hover:text-ink">Privacy policy</Link>
     </section>
   )
 }
