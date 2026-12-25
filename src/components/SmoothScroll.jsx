@@ -15,6 +15,8 @@ export default function SmoothScroll() {
       if (!target) return
       e.preventDefault()
       history.pushState(null, '', hash)
+      // The page may have just become longer, which Lenis notices only a moment later.
+      lenis.resize()
       lenis.scrollTo(hash === '#top' ? 0 : target)
     }
     document.addEventListener('click', follow)

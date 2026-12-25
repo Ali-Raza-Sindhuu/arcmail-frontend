@@ -17,6 +17,8 @@ export default function Kinds() {
     move.current = list.current.animate(null, { duration: 1, iterations: Infinity })
     // The width is only final when the font is there, and it changes with the window.
     const watch = new ResizeObserver(() => {
+      // One last call can come while the page is being left.
+      if (!list.current) return
       const half = Math.round(list.current.offsetWidth / 2)
       move.current.effect.setKeyframes({ transform: ['translateX(0)', `translateX(${-half}px)`] })
       move.current.effect.updateTiming({ duration: half / PX_PER_MS })

@@ -9,7 +9,8 @@ import Steps from '../components/landing/Steps.jsx'
 import Features from '../components/landing/Features.jsx'
 import Phones from '../components/landing/Phones.jsx'
 import { Notes, Privacy } from '../components/landing/Privacy.jsx'
-import { Closing, Questions } from '../components/landing/Closing.jsx'
+import Questions from '../components/landing/Questions.jsx'
+import Closing from '../components/landing/Closing.jsx'
 
 export default function Landing() {
   useEffect(() => { document.title = 'ARCMAIL | The inbox that tells you what to do' }, [])

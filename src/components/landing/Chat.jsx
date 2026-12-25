@@ -90,7 +90,7 @@ export default function Chat({ subject, tag, tone, from, when, text, draft, answ
           className="mt-2.5 block field-sizing-content max-h-[7.9rem] min-h-[3.1rem] w-full resize-none bg-transparent outline-none placeholder:text-[#74777c]"
         />
         <div className="mt-3 flex items-center gap-2">
-          <span className="mr-auto pr-2 text-[0.875rem] leading-[1.2rem] text-mute">In ARCMAIL you copy it and send it in Gmail</span>
+          <span className="mr-auto pr-2 text-[0.875rem] leading-[1.2rem] text-mute">In ARCMAIL nothing leaves without your click</span>
           {!empty && <button type="button" onClick={copy} aria-label={copied ? 'Copied' : 'Copy the text'} title="Copy" className="grid size-[2.4rem] shrink-0 place-items-center rounded-[0.6rem] text-soft transition-colors hover:bg-page hover:text-ink"><Icon path={copied ? icons.check : icons.copy} className="size-[1.1rem]" /></button>}
           {/* Not `disabled`, and no focus on a click: whoever is typing stays in the text box. */}
           <button type="submit" aria-disabled={empty} onMouseDown={(e) => e.preventDefault()} className={`inline-flex h-[2.4rem] shrink-0 items-center justify-center gap-2 rounded-[0.6rem] bg-ink text-[1rem] max-sm:w-[2.4rem] sm:px-4 font-medium text-white transition-[background-color,opacity] ${empty ? 'cursor-default opacity-35' : 'hover:bg-[#2b2b2b]'}`}><Icon path={icons.send} className="size-[1.05rem]" /><span className="max-sm:sr-only">Send</span></button>

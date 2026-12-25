@@ -37,11 +37,29 @@ export const icons = {
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   plus: 'M12 6v12M6 12h12',
   send: 'M12 19V5M6 11l6-6 6 6',
+  close: 'M6 6l12 12M18 6 6 18',
+  down: 'M7 10l5 5 5-5',
+  shield: 'M12 3.5 19 6v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2.2 2.2L15.2 10',
+  rank: 'M5 19v-5M12 19V9.5M19 19V5',
+  pen: 'M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3',
+  person: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.5-4 3.5-5.5 7-5.5s6.5 1.5 7 5.5',
+  folder: 'M4 6h6l2 2.5h8V19H4z',
+  more: 'M6 12h.01M12 12h.01M18 12h.01',
+  calendar: 'M5 6h14v14H5zM5 10.5h14M9 3.5V8M15 3.5V8',
+  pulse: 'M3.5 12.5h4l2.5-7 4 13 2.5-6h4',
+  reply: 'M10 7 5 12l5 5M5 12h8.5a5.5 5.5 0 0 1 5.5 5.5V19',
+  rules: 'M7.5 6.5a2 2 0 1 0-4 0 2 2 0 0 0 4 0zM7.5 6.5H12a3 3 0 0 1 3 3v5a3 3 0 0 0 3 3h2.5M18 15l2.5 2.5L18 20',
+  text: 'M5 7h14M5 12h9M5 17h12',
+  bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4',
+  up: 'M12 19V5M6 11l6-6 6 6',
+  chat: 'M4 5.5h16V17h-9l-4 3.5V17H4z',
+  sliders: 'M4 8h9M18 8h2M4 16h2M11 16h9M15.5 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  save: 'M12 4.5V15M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14',
 }
 
 const tints = ['bg-[#fde3cd] text-[#8a3f05]', 'bg-[#fbdbe8] text-[#94205a]', 'bg-violet-tint text-violet', 'bg-green-tint text-green', 'bg-[#dfe7fb] text-[#2b4ba3]', 'bg-well text-soft']
 
-/* The first letter of a name on a color that always stays the same for that name. */
+/* The first letter of a name, always in the same color. The dashboard has its own one without color. */
 export function Avatar({ name, className = 'size-9 rounded-[10px] text-[14px]' }) {
   const sum = [...name].reduce((n, c) => n + c.codePointAt(0), 0)
   return <span aria-hidden="true" className={`grid shrink-0 place-items-center font-semibold ${tints[sum % tints.length]} ${className}`}>{name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? '?'}</span>

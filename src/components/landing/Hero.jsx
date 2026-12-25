@@ -25,13 +25,13 @@ export default function Hero() {
           The inbox that<br />tells you what to do
         </motion.h1>
         <motion.p {...enter(0.16)} className="mx-auto mt-6 max-w-[38rem] text-[1.125rem] leading-[1.6] text-mute lg:mt-[2.1rem] lg:text-[1.25rem] lg:leading-[1.88rem]">
-          ARCMAIL reads your emails, puts the urgent ones first, and prepares the replies. You check them and send.
+          ARCMAIL reads your emails, puts the urgent ones first, and prepares the replies. You check them and decide.
         </motion.p>
         <motion.div {...enter(0.24)} className="mt-8 inline-flex flex-col items-center rounded-[2rem] bg-well p-0.5 sm:flex-row sm:rounded-full">
           <span className="flex h-12 items-center gap-2.5 px-6 text-[1.0625rem] text-soft"><GmailMark className="h-[1.05rem] w-[1.4rem]" />Works with your Gmail</span>
           <Link to="/signup" className="flex h-[3.4rem] items-center rounded-full bg-ink px-7 text-[1.0625rem] font-medium text-white shadow-float transition-colors hover:bg-[#2b2b2b] max-sm:w-full max-sm:justify-center">Get started for free</Link>
         </motion.div>
-        <motion.p {...enter(0.3)} className="mt-4 text-[0.95rem] text-mute">Nothing is ever sent for you.</motion.p>
+        <motion.p {...enter(0.3)} className="mt-4 text-[0.95rem] text-mute">Nothing is ever sent without your click.</motion.p>
       </div>
 
       <div className="relative mt-14 pb-24 lg:mt-[4.6rem] lg:pb-[6.3rem]">

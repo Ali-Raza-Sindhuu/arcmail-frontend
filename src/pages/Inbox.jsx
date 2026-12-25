@@ -1,193 +1,172 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'motion/react'
-import { useOutletContext, useSearchParams } from 'react-router-dom'
-import { ease } from '../components/motion.jsx'
-import { notify } from '../components/Toaster.jsx'
-import { Chip, Search, primary, quiet } from '../components/app.jsx'
-import { Avatar, Icon, icons } from '../components/ui.jsx'
-import { categories, categoryById } from '../data/categories.js'
-import { countBy, levels, views } from '../lib/inbox.js'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import Popover, { GroupOptions, Option } from '../components/app/Popover.jsx'
+import Reader from '../components/app/Reader.jsx'
+import CategoryIcon from '../components/app/CategoryIcon.jsx'
+import { Level, Search, Split } from '../components/app/parts.jsx'
+import Avatar from '../components/app/Avatar.jsx'
+import { Icon, icons } from '../components/ui.jsx'
+import { decisionOf, decisions, isUnsure } from '../lib/activity.js'
+import { inGroup } from '../lib/categories.js'
+import { count, isDue, isTask, levelById, levels, waitsForReply } from '../lib/inbox.js'
+import { useApp } from '../lib/store.jsx'
 
-const levelStyle = {
-  Urgent: 'bg-red-tint text-red',
-  Important: 'bg-amber-tint text-amber',
-  Normal: 'bg-well text-soft',
-  Low: 'bg-page text-mute',
-}
+const kinds = [
+  { id: 'todo', name: 'Things to do', match: isTask },
+  { id: 'reply', name: 'Needs a reply', match: waitsForReply },
+  { id: 'draft', name: 'Reply ready', match: (e) => !e.done && e.draft },
+  { id: 'due', name: 'With a deadline', match: isDue },
+  { id: 'warning', name: 'Possible tricks', match: (e) => Boolean(e.warning) },
+  { id: 'unsure', name: 'Category not sure', match: isUnsure },
+  ...decisions.map((d) => ({ id: d.id, name: d.name, hidden: true, match: (e) => e.read && decisionOf(e) === d.id })),
+  { id: 'done', name: 'Done', match: (e) => e.done },
+  { id: 'unread', name: 'Not read yet', match: (e) => !e.read },
+]
+const kindById = Object.fromEntries(kinds.map((k) => [k.id, k]))
 
-function Level({ level }) {
-  return <span className={`shrink-0 rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] font-medium ${levelStyle[level]}`}>{level}</span>
-}
-
-function Row({ email, active, onClick }) {
+function Row({ email, active, dated, onClick }) {
+  const row = useRef(null)
+  useEffect(() => { if (active) row.current.scrollIntoView({ block: 'nearest' }) }, [active])
   return (
     <li>
-      <button
-        type="button"
-        aria-current={active}
-        onClick={onClick}
-        className={`flex w-full gap-3 rounded-[14px] px-3 py-3 text-left transition-colors ${active ? 'bg-paper shadow-[0_1px_2px_rgb(15_15_15/0.08)]' : 'hover:bg-well'} ${email.done ? 'opacity-55' : ''}`}
-      >
+      <button ref={row} type="button" aria-current={active} onClick={onClick} className={`flex w-full scroll-mt-9 scroll-mb-2 gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors ${active ? 'bg-paper shadow-[0_1px_2px_rgb(15_15_15/0.08)]' : 'hover:bg-[#e0e0e0]'} ${email.done ? 'opacity-55' : ''}`}>
         <Avatar name={email.sender} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-[13px] leading-[18px] text-mute">
-            <span className="truncate font-medium text-soft">{email.sender}</span>
-            <Icon path={(categoryById[email.category]?.icon ?? icons.mail)} className="ml-auto size-3.5" />
-            <span className="shrink-0">{email.time}</span>
+          <span className="flex items-center gap-2 text-[13px] leading-[18px]">
+            <span className="truncate text-soft">{email.sender}</span>
+            {email.warning && <Icon path={icons.alert} className="size-3.5 text-ink" />}
+            <span className={`ml-auto shrink-0 ${dated && email.dueWhen ? 'font-medium text-ink' : 'text-mute'}`}>{dated && email.dueWhen ? `Due ${email.dueWhen}` : email.time}</span>
           </span>
-          <span className="block truncate text-[15px] leading-[21px] font-medium">{email.subject}</span>
-          <span className="block truncate text-[13px] leading-[19px] text-mute">{email.todo ?? email.summary}</span>
+          <span className="flex items-center gap-2 py-0.5">
+            <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium">{email.subject}</span>
+            {!email.done && (email.level === 'Critical' || email.level === 'High') && <Level level={email.level} className="!px-1.5 !py-0 !text-[11px]" />}
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-[13px] leading-[19px] text-mute">{email.todo ?? email.summary}</span>
+            {email.group && <span title={email.group.path} className={`grid size-5 shrink-0 place-items-center rounded-full ${email.group.look.chip}`}><CategoryIcon name={email.group.icon} className="size-3" /></span>}
+          </span>
         </span>
       </button>
     </li>
   )
 }
 
-function Draft({ text }) {
-  const [draft, setDraft] = useState(text)
-  const copy = () => navigator.clipboard.writeText(draft).then(
-    () => notify({ variant: 'success', title: 'Reply copied', message: 'Paste it in Gmail and check it before you send it.' }),
-    () => notify({ variant: 'error', title: 'The reply was not copied', message: 'Please select the text and copy it yourself.' }),
-  )
+function Filter({ label, value, children }) {
   return (
-    <section className="mt-6 rounded-[18px] border border-line bg-paper p-5 shadow-[0_6px_18px_-10px_rgb(15_15_15/0.18)]">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor="draft" className="flex items-center gap-1.5 rounded-[7px] bg-green-tint px-2 py-0.5 text-[12px] leading-[18px] font-medium text-green"><Icon path={icons.spark} className="size-3.5" />Draft reply</label>
-        <button type="button" onClick={copy} className={primary}><Icon path={icons.copy} />Copy</button>
-      </div>
-      <textarea id="draft" value={draft} onChange={(e) => setDraft(e.target.value)} className="mt-3 field-sizing-content min-h-32 w-full resize-none bg-transparent text-[15px] leading-6 outline-none max-lg:text-base" />
-      <p className="mt-2 text-[13px] leading-[18px] text-mute">Check it and fill any [gaps]. ARCMAIL never sends it for you.</p>
-    </section>
+    <Popover label={value ? `${label}: ${value}` : `Filter by ${label.toLowerCase()}`} look={`flex h-9 shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-[13px] font-medium whitespace-nowrap transition-colors ${value ? 'bg-ink text-white' : 'bg-paper text-soft shadow-[0_1px_2px_rgb(15_15_15/0.08)] hover:text-ink'}`} button={<><span className="max-w-36 truncate">{value ?? label}</span><Icon path={icons.down} className="size-3.5" /></>}>
+      {children}
+    </Popover>
   )
 }
 
-function Reader({ email, onMove, onDone, onBack }) {
-  return (
-    <article className="px-5 pt-3 pb-32 lg:px-7 lg:pt-7">
-      {/* The space at the end keeps the buttons above a toast. */}
-      <button type="button" onClick={onBack} className="-ml-1 mb-3 flex h-11 items-center gap-1 text-[14px] text-soft lg:hidden">
-        <Icon path={icons.back} />Back to list
-      </button>
-      <div className="flex items-center gap-2 text-[13px] text-mute">
-        {email.read && <Level level={email.level} />}
-        <span className="truncate">{email.sender}{email.address && email.address !== email.sender && ` <${email.address}>`}</span>
-        <span className="ml-auto shrink-0">{email.time}</span>
-      </div>
-      <h2 className="mt-3 text-[24px] leading-[30px] font-semibold tracking-[-0.03em] text-balance">{email.subject}</h2>
-
-      <section className="mt-5 rounded-[18px] bg-page p-5">
-        <h3 className="text-[13px] text-mute">{email.todo ? 'What to do' : email.read ? 'In short' : 'Not read yet'}</h3>
-        <p className="mt-1 text-[17px] leading-6 font-medium tracking-[-0.01em]">{email.todo ?? (email.read ? email.summary : 'Start the agent on the dashboard to read this email.')}</p>
-        {email.dueWhen && <p className="mt-1 text-[14px] leading-5 font-medium text-red">Due {email.dueWhen}</p>}
-        {email.todo && <p className="mt-2 text-[14px] leading-[21px] text-soft">{email.summary}</p>}
-      </section>
-
-      <p className="mt-5 text-[15px] leading-6 break-words text-soft">{email.snippet}</p>
-      {email.source === 'gmail' && <p className="mt-1.5 text-[13px] text-mute">This is a short preview. Open Gmail for the full email.</p>}
-
-      {email.draft && <Draft text={email.draft} />}
-
-      {email.read && <section className="mt-6 border-t border-line pt-4">
-        <h3 className="flex justify-between text-[14px] font-semibold">
-          Why it is {email.level.toLowerCase()}<span className="tabular-nums">{email.total}</span>
-        </h3>
-        <ul className="mt-2 space-y-1.5 text-[14px] text-soft">
-          {email.reasons.map((r) => (
-            <li key={r.label} className="flex justify-between"><span>{r.label}</span><span className="text-mute tabular-nums">{r.points > 0 ? '+' : '−'}{Math.abs(r.points)}</span></li>
-          ))}
-          {!email.reasons.length && <li className="text-mute">Nothing in this email needs you.</li>}
-        </ul>
-      </section>}
-
-      <div className="mt-6 flex items-end justify-end gap-3">
-        {email.read && <label className="flex-1 text-[13px] text-mute">
-          Category
-          <select value={email.category} onChange={(e) => onMove(e.target.value)} className="mt-1.5 block h-10 w-full cursor-pointer rounded-full border border-edge bg-paper px-3 text-[14px] text-ink hover:border-ink">
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>}
-        <button type="button" onClick={onDone} className={email.done ? quiet : primary}>
-          <Icon path={icons.check} />{email.done ? 'Move back' : 'Mark done'}
-        </button>
-      </div>
-    </article>
-  )
-}
-
+/* Every email, the newest first. The address holds the filters and the open email, so links and the back button work. */
 export default function Inbox() {
-  const { emails, change } = useOutletContext()
+  const { emails, shelf, change } = useApp()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
-  useEffect(() => { document.title = 'Inbox | ARCMAIL' }, [])
+  const search = useRef(null)
+  useEffect(() => { document.title = 'All emails | ARCMAIL' }, [])
 
-  // The address holds the filter and the open email, so links and the back button work.
-  const view = views[params.get('view')]
-  const category = categoryById[params.get('category')]
+  const set = (name, value, options) => setParams((now) => {
+    const next = new URLSearchParams(now)
+    value ? next.set(name, value) : next.delete(name)
+    // Another filter shows another list, and that starts with its own first email.
+    if (name !== 'email') next.delete('email')
+    return next
+  }, options)
+  const kind = kindById[params.get('status')]
+  const level = levelById[params.get('level')]
+  const group = shelf.byId[params.get('category')]
   const openId = params.has('email') ? Number(params.get('email')) : null
-  const show = (id) => setParams((now) => { const next = new URLSearchParams(now); id === null ? next.delete('email') : next.set('email', id); return next }, { replace: id === null })
+  const show = (id, options) => set('email', id, options)
 
-  const counts = countBy(emails, 'category')
-  const folders = categories.filter((c) => counts[c.id] || c.id === category?.id).sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0))
   const words = query.trim().toLowerCase()
-  const found = emails.filter((e) =>
-    (!view || view.match(e)) &&
-    (!category || e.category === category.id) &&
-    (!words || `${e.sender} ${e.subject} ${e.summary} ${e.todo ?? ''}`.toLowerCase().includes(words)))
-  const groups = [
-    ...levels.map((name) => [name, found.filter((e) => !e.done && e.level === name).sort((a, b) => b.total - a.total)]),
-    ['Not read yet', found.filter((e) => !e.done && !e.read)],
-    ['Done', found.filter((e) => e.done)],
-  ].filter(([, list]) => list.length)
+  const rules = {
+    kind: (e) => !kind || kind.match(e),
+    level: (e) => !level || (!e.done && e.level === level.id),
+    group: (e) => !group || inGroup(group)(e),
+    words: (e) => !words || `${e.sender} ${e.address ?? ''} ${e.subject} ${e.summary} ${e.todo ?? ''} ${e.group?.path ?? ''}`.toLowerCase().includes(words),
+  }
+  // What each filter still finds together with the other two.
+  const rest = (without) => emails.filter((e) => Object.entries(rules).every(([name, fits]) => name === without || fits(e)))
+  const found = rest()
+  const days = [...new Set(found.map((e) => e.day))].map((day) => [day, found.filter((e) => e.day === day)])
+  const inGroups = rest('group').reduce((all, e) => {
+    if (e.group) for (const id of new Set([e.group.id, e.group.main.id])) all[id] = (all[id] ?? 0) + 1
+    return all
+  }, {})
+  const filtered = kind || level || group || words
+  const clear = () => { setQuery(''); setParams({}) }
 
-  // Wide screens always show an email beside the list; phones open one only when tapped.
-  const current = found.find((e) => e.id === openId) ?? groups[0]?.[1][0]
+  // An email from a link opens even if it does not fit the filter. Wide screens always show one beside the list; phones only after a tap.
+  const current = emails.find((e) => e.id === openId) ?? found[0]
+  const at = found.findIndex((e) => e.id === current?.id)
+  const step = (by) => { if (found[at + by]) show(found[at + by].id, { replace: true }) }
+
+  useEffect(() => {
+    const press = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return
+      if (e.key === '/') { e.preventDefault(); search.current.focus() }
+      if (e.key === 'j') step(1)
+      if (e.key === 'k') step(-1)
+      if (e.key === 'e' && current) change(current.id, { done: !current.done })
+      if (e.key === 'Escape' && openId) show(null, { replace: true })
+    }
+    addEventListener('keydown', press)
+    return () => removeEventListener('keydown', press)
+  })
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col border-line lg:grid lg:h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:border-l">
-      <main className="flex min-h-0 flex-1 flex-col lg:h-svh">
-        <header className="shrink-0 px-4 pt-6 pb-3 sm:px-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="truncate text-[30px] leading-9 font-medium tracking-[-0.04em]">{view?.title ?? category?.name ?? 'Inbox'}</h1>
-              <p className="mt-1 text-[14px] leading-5 text-mute">{found.length} of {emails.length} emails</p>
+    <Split open={openId !== null} detail={current && <Reader key={current.id} email={current} onBack={() => show(null, { replace: true })} onStep={step} first={at <= 0} last={at === found.length - 1} />}>
+          <header className="shrink-0 px-4 pt-5 pb-2.5 lg:px-5">
+            <div className="flex items-center justify-between gap-4">
+              <h1 className="shrink-0 text-[20px] leading-7 font-normal tracking-[-0.03em]">All emails</h1>
+              <Search value={query} onChange={setQuery} inputRef={search} label="Search" hint="/" className="w-full max-w-64" />
             </div>
-            <Search value={query} onChange={setQuery} label="Search emails" />
-          </div>
-          <div role="group" aria-label="Filter by category" className="mt-4 flex gap-1.5 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 lg:flex-wrap">
-            <Chip name="All" count={emails.length} active={!view && !category} onClick={() => setParams({})} />
-            {folders.map((c) => <Chip key={c.id} name={c.name} count={counts[c.id] ?? 0} active={category?.id === c.id} onClick={() => setParams({ category: c.id })}><Icon path={c.icon} className="size-3.5" /></Chip>)}
-          </div>
-        </header>
-
-        <motion.div key={`${params.get('view')}-${category?.id}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }} className="min-h-0 flex-1 overflow-y-auto px-2 pb-8 sm:px-3">
-          {groups.map(([name, list]) => (
-            <section key={name} aria-label={name}>
-              <h2 className="sticky top-0 z-10 flex justify-between bg-page px-3 pt-3 pb-1.5 text-[13px] leading-[18px] font-medium text-mute">
-                <span className={name === 'Urgent' ? 'text-red' : ''}>{name}</span><span className="tabular-nums">{list.length}</span>
-              </h2>
-              <ul className="space-y-0.5">{list.map((e) => <Row key={e.id} email={e} active={current?.id === e.id} onClick={() => show(e.id)} />)}</ul>
-            </section>
-          ))}
-          {!groups.length && (
-            <div className="px-5 py-16 text-center text-[14px] text-mute">
-              <p>{words ? `No emails match "${query.trim()}".` : 'Nothing left here.'}</p>
-              <button type="button" onClick={() => { setQuery(''); if (!words) setParams({}) }} className="mt-2 font-medium text-ink underline-offset-4 hover:underline">{words ? 'Clear search' : 'Show all emails'}</button>
+            <div role="group" aria-label="Filters" className="mt-3 flex items-center gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap">
+              <Filter label="Category" value={group?.name}>
+                {(close) => (
+                  <>
+                    <Option active={!group} onClick={() => { set('category'); close() }} count={rest('group').length}>All categories</Option>
+                    <GroupOptions value={group?.id} counts={inGroups} onPick={(id) => { set('category', id); close() }} />
+                  </>
+                )}
+              </Filter>
+              <Filter label="Priority" value={level?.name}>
+                {(close) => (
+                  <>
+                    <Option active={!level} onClick={() => { set('level'); close() }}>Any priority</Option>
+                    {levels.map((l) => <Option key={l.id} active={level === l} onClick={() => { set('level', l.id); close() }} count={rest('level').filter((e) => !e.done && e.level === l.id).length} icon={<span className="size-2.5 rounded-[3px]" style={{ background: l.color }} />}>{l.name}</Option>)}
+                  </>
+                )}
+              </Filter>
+              <Filter label="Status" value={kind?.name}>
+                {(close) => (
+                  <>
+                    <Option active={!kind} onClick={() => { set('status'); close() }}>Any status</Option>
+                    {kinds.filter((k) => !k.hidden || k === kind).map((k) => <Option key={k.id} active={kind === k} onClick={() => { set('status', k.id); close() }} count={rest('kind').filter(k.match).length}>{k.name}</Option>)}
+                  </>
+                )}
+              </Filter>
+              <span role="status" className="ml-auto shrink-0 pl-2 text-[13px] text-mute tabular-nums">{filtered ? `${found.length} of ${emails.length}` : count(emails.length, 'email')}</span>
+              {filtered && <button type="button" onClick={clear} aria-label="Clear all filters" title="Clear all filters" className="grid size-7 shrink-0 place-items-center rounded-full text-mute hover:bg-[#dcdcdc] hover:text-ink"><Icon path={icons.close} className="size-3.5" /></button>}
             </div>
-          )}
-        </motion.div>
-      </main>
+          </header>
 
-      <div className={`overflow-y-auto bg-paper lg:static lg:block lg:h-svh lg:border-l lg:border-line ${openId === null ? 'hidden' : 'fixed inset-0 z-20'}`}>
-        {current && (
-          <Reader
-            key={current.id}
-            email={current}
-            onMove={(id) => change(current.id, { category: id })}
-            onDone={() => { change(current.id, { done: !current.done }); show(null) }}
-            onBack={() => show(null)}
-          />
-        )}
-      </div>
-    </div>
+          <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-28 lg:pb-3">
+            {days.map(([day, list]) => (
+              <section key={day} aria-label={day}>
+                <h2 className="sticky top-0 z-10 bg-page px-3 pt-2.5 pb-1.5 text-[13px] leading-[18px] font-normal text-mute lg:bg-[#ebebeb]">{day}</h2>
+                <ul className="space-y-0.5">{list.map((e) => <Row key={e.id} email={e} active={current?.id === e.id} dated={kind?.id === 'due'} onClick={() => show(e.id)} />)}</ul>
+              </section>
+            ))}
+            {!days.length && (
+              <div className="px-5 py-16 text-center text-[14px] text-mute">
+                <p>{words ? `No emails match "${query.trim()}".` : 'No emails here.'}</p>
+                <button type="button" onClick={clear} className="mt-2 font-medium text-ink underline underline-offset-4">Show all emails</button>
+              </div>
+            )}
+          </div>
+    </Split>
   )
 }

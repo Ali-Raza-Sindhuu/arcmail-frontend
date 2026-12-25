@@ -1,5 +1,5 @@
-import { categories } from '../../data/categories.js'
 import { Avatar, Icon, icons } from '../ui.jsx'
+import Sorting from './Sorting.jsx'
 import { Tag, wrap } from './parts.jsx'
 
 const card = 'rounded-[1.9rem] p-6 sm:p-10 lg:p-[3.25rem]'
@@ -8,7 +8,7 @@ const stages = ['Applied', 'In review', 'Interview', 'Offer']
 
 export default function Bento() {
   return (
-    <section className={`${wrap} grid gap-[1.4rem] pt-24 lg:grid-cols-2 lg:pt-[7.5rem]`}>
+    <section className={`${wrap} grid grid-cols-1 gap-[1.4rem] pt-24 lg:grid-cols-2 lg:pt-[7.5rem]`}>
       <div className={`flex flex-col bg-ink text-white lg:min-h-[38.9rem] ${card}`}>
         <h2 className={heading}>Get more done<br />with an agent</h2>
         <p className="mt-5 max-w-[31rem] text-[1.1rem] leading-[1.75rem] text-[#d3d3d1]">It reads, sorts and writes for you, then reports back in simple words.</p>
@@ -39,19 +39,12 @@ export default function Bento() {
         </div>
       </div>
 
-      <div className={`grid items-center gap-8 bg-paper lg:col-span-2 lg:grid-cols-[1fr_auto] ${card}`}>
+      <div className={`grid items-center gap-10 bg-paper lg:col-span-2 lg:grid-cols-[minmax(0,26rem)_minmax(0,40rem)] lg:justify-between ${card}`}>
         <div>
           <h2 className={heading}>Every email<br />finds its place</h2>
-          <p className="mt-5 max-w-[32rem] text-[1.1rem] leading-[1.9rem] text-mute lg:text-[1.25rem]">Eight groups, sorted by what the email says. If one is wrong, move it with a click.</p>
+          <p className="mt-5 max-w-[32rem] text-[1.1rem] leading-[1.9rem] text-mute lg:text-[1.25rem]">Eight categories to start with, and your own if you like. If an email is in the wrong one, move it with a click.</p>
         </div>
-        <ul className="grid grid-cols-4 gap-3 lg:gap-[0.95rem]">
-          {categories.map((c) => (
-            <li key={c.id} className="text-center text-[0.8rem] text-soft lg:text-[0.9rem]">
-              <span className="mx-auto mb-1.5 grid size-16 place-items-center rounded-[1.3rem] border border-line bg-page lg:size-[6rem] lg:rounded-[1.5rem]"><span className="grid size-11 place-items-center rounded-[0.8rem] bg-paper lg:size-[4.2rem]"><Icon path={c.icon} className="size-6 lg:size-8" /></span></span>
-              {c.name}
-            </li>
-          ))}
-        </ul>
+        <Sorting />
       </div>
     </section>
   )

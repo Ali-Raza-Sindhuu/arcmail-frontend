@@ -1,0 +1,465 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { clearToasts, notify } from '../components/Toaster.jsx'
+import { api, runAgent } from './api.js'
+import { makeShelf } from './categories.js'
+import { count, describe, listed } from './inbox.js'
+import { describeJob, nameOf, stageById } from './jobs.js'
+import { newsOf, tell } from './notices.js'
+import { describeReply } from './replies.js'
+import { makeTasks } from './tasks.js'
+
+const App = createContext(null)
+export const useApp = () => useContext(App)
+
+export const EVERY = 5 * 60_000
+const AFTER_ERROR = 30 * 60_000
+const empty = { user: null, emails: [], categories: [], jobs: [], profile: null, replies: [], agent: { briefing: null, runs: [] } }
+const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
+/* Everything the signed-in pages share: the data, the running agent, and every change. */
+export function AppProvider({ children }) {
+  const navigate = useNavigate()
+  // What the server said last. The pages get a described copy of it.
+  const [data, setData] = useState(empty)
+  // Why the first loading failed. Everything after that is said in a toast.
+  const [problem, setProblem] = useState('')
+  // What the agent is doing now, or null when it is not working.
+  const [step, setStep] = useState(null)
+  const [auto, setAutoState] = useState(false)
+  // What happens to replies right now, by email: { 12: 'write' }.
+  const [writing, setWriting] = useState({})
+  // When the last automatic check ended, and if it worked.
+  const [checked, setChecked] = useState(null)
+  // The run that is going on: { quietly, ended }.
+  const running = useRef(null)
+  // The emails and jobs from before the news toast that is still open.
+  const seen = useRef(null)
+  // The settings as the user sees them, as the server has them, and how many changes are on their way.
+  const wishes = useRef({ open: 0, line: Promise.resolve() })
+  const { user } = data
+  if (user && !wishes.current.open) wishes.current.now = wishes.current.safe = user.preferences
+
+  const put = useCallback((part) => setData((now) => ({ ...now, ...part })), [])
+  const refresh = useCallback(async () => {
+    const [me, emails, categories, jobs, profile, replies, agent] = await Promise.all(['/auth/me', '/emails', '/categories', '/jobs', '/profile', '/replies', '/agent'].map((path) => api(path)))
+    const fresh = { user: me, emails, categories, jobs, profile, replies, agent }
+    setData(fresh)
+    return fresh
+  }, [])
+
+  const load = useCallback(async () => {
+    setProblem('')
+    try {
+      await refresh()
+    } catch (error) {
+      if (error.status === 401) navigate('/signin', { replace: true })
+      else setProblem(error.message)
+    }
+  }, [navigate, refresh])
+  useEffect(() => { load() }, [load])
+  // Messages about these pages leave together with them.
+  useEffect(() => clearToasts, [])
+
+  const fail = (error, toast) => {
+    if (error.status === 401) navigate('/signin', { replace: true })
+    else notify({ variant: 'error', message: error.message, ...toast })
+  }
+  const show = (to) => ({ label: 'Show', onClick: () => navigate(to) })
+  const saidWithUndo = (title, message, undo) => notify({ variant: 'success', title, message, action: { label: 'Undo', onClick: undo } })
+
+  // Show the change at once, then keep what the server saved, or take it back if saving failed.
+  const save = async (list, before, next, patch) => {
+    const swap = (item) => setData((now) => ({ ...now, [list]: now[list].map((x) => (x.id === before.id ? item : x)) }))
+    swap(next)
+    try {
+      const saved = await api(`/${list}/${before.id}`, { method: 'PATCH', body: patch })
+      swap(saved)
+      // An email in the inbox and the same one behind a job are one task. The server changed both.
+      const twins = data.jobs.some((j) => j.emails.some((e) => e.email_id && before.id === (list === 'jobs' ? j.id : e.email_id)))
+      const other = list === 'jobs' ? 'emails' : 'jobs'
+      if (twins && !patch.category_id && !patch.status && patch.notes === undefined) put({ [other]: await api(`/${other}`) })
+      return saved
+    } catch (error) {
+      swap(before)
+      fail(error, { title: 'Your change was not saved' })
+    }
+  }
+
+  const shelf = useMemo(() => makeShelf(data.categories), [data.categories])
+  const emails = useMemo(() => {
+    const replyTo = new Map(data.replies.map((r) => [r.email_id, r]))
+    return data.emails.map((e) => {
+      const email = describe(e, shelf)
+      email.reply = replyTo.has(e.id) ? describeReply(replyTo.get(e.id), email, data.user?.gmail) : null
+      email.draft = email.reply?.status === 'waiting'
+      return email
+    })
+  }, [data.emails, data.replies, data.user, shelf])
+  const replies = useMemo(() => data.replies.map((r) => emails.find((e) => e.id === r.email_id)?.reply ?? describeReply(r, null, data.user?.gmail)), [data.replies, data.user, emails])
+  const jobs = useMemo(() => data.jobs.map(describeJob), [data.jobs])
+  const tasks = useMemo(() => makeTasks(emails, jobs), [emails, jobs])
+
+  /* `patch` is { done }, { deadline } or { category_id }. */
+  const change = async (id, patch) => {
+    const before = data.emails.find((e) => e.id === id)
+    const { done, category_id, deadline } = patch
+    const reading = category_id ? { category_id, by_user: true } : deadline !== undefined ? { deadline, deadline_by_user: true } : {}
+    const next = { ...before, done: done ?? before.done, reading: before.reading && { ...before.reading, ...reading } }
+    const saved = await save('emails', before, next, patch)
+    if (!saved) return
+    const kept = category_id && category_id === before.reading.category_id
+    if (kept) return notify({ variant: 'success', title: `It stays in ${shelf.byId[category_id].path}`, message: 'I will remember this for similar emails.' })
+    const [title, message, old] = category_id ? [`Moved to ${shelf.byId[category_id].path}`, 'I will remember this for similar emails.', { category_id: before.reading.category_id }]
+      : deadline !== undefined ? [deadline ? 'New date saved' : 'Date removed', before.reading.todo ?? before.subject, { deadline: before.reading.deadline }]
+        : [saved.done ? 'Marked as done' : 'Back in your list', before.subject, { done: before.done }]
+    saidWithUndo(title, message, () => save('emails', saved, before, old))
+  }
+  /* The same for a task, which may also be the next step of a job, or a job to apply for. */
+  const changeTask = async (task, patch) => {
+    if (task.kind === 'email') return change(task.id, patch)
+    if (task.kind === 'apply') return 'done' in patch ? moveJob(task.id, patch.done ? 'applied' : 'saved') : setApplyBy(task.id, patch.deadline)
+    const before = data.jobs.find((j) => j.id === task.id)
+    const body = 'done' in patch ? { step_done: patch.done } : patch
+    const saved = await save('jobs', before, { ...before, ...('done' in patch ? { step_done_at: patch.done ? new Date().toISOString() : null } : patch) }, body)
+    if (!saved) return
+    const title = !('done' in patch) ? (patch.deadline ? 'New date saved' : 'Date removed') : patch.done ? 'Marked as done' : 'Back in your list'
+    saidWithUndo(title, task.title, () => save('jobs', saved, before, 'done' in patch ? { step_done: !patch.done } : { deadline: before.deadline }))
+  }
+  const moveJob = async (id, status) => {
+    const before = data.jobs.find((j) => j.id === id)
+    const saved = await save('jobs', before, { ...before, status }, { status })
+    if (!saved) return
+    const [title, message] = { saved: ['Saved', 'It is in your tasks now, so you do not forget to apply.'], applied: ['Good luck', 'I move it on when they write to you.'], passed: ['Taken off your list', nameOf(before)] }[status] ?? [`Moved to ${stageById[status].name}`, nameOf(before)]
+    saidWithUndo(title, message, () => save('jobs', saved, before, { status: before.status }))
+  }
+  const setApplyBy = async (id, apply_by) => {
+    const before = data.jobs.find((j) => j.id === id)
+    const saved = await save('jobs', before, { ...before, apply_by }, { apply_by })
+    if (saved) saidWithUndo(apply_by ? 'New date saved' : 'Date removed', nameOf(before), () => save('jobs', saved, before, { apply_by: before.apply_by }))
+  }
+  // Notes are saved while the user types, so this says nothing.
+  const noteJob = async (id, notes) => {
+    const before = data.jobs.find((j) => j.id === id)
+    if (before) await save('jobs', before, { ...before, notes }, { notes })
+  }
+  const removeJob = async (id) => {
+    const job = data.jobs.find((j) => j.id === id)
+    try {
+      await api(`/jobs/${id}`, { method: 'DELETE' })
+      setData((now) => ({ ...now, jobs: now.jobs.filter((j) => j.id !== id) }))
+      notify({ variant: 'success', title: 'Removed from your list', message: nameOf(job) })
+    } catch (error) {
+      fail(error, { title: 'The job was not removed' })
+    }
+  }
+
+  const during = async (email, doing, task) => {
+    const mark = (what) => { if (email) setWriting((now) => ({ ...now, [email.id]: what })) }
+    mark(doing)
+    await task()
+    mark(null)
+  }
+  const putReply = (reply) => setData((now) => ({ ...now, replies: now.replies.some((r) => r.id === reply.id) ? now.replies.map((r) => (r.id === reply.id ? reply : r)) : [reply, ...now.replies] }))
+  const replyTrouble = async (error, title) => {
+    fail(error, { title })
+    // Somebody was faster, maybe in another window. Show what is true now.
+    if (error.status === 409 || error.status === 404) put({ replies: await api('/replies').catch(() => data.replies) })
+  }
+
+  /* The AI writes a reply, or another version of it. */
+  const writeReply = (email, { text, ...how }) => during(email, 'write', async () => {
+    try {
+      const body = { timezone, ...how }
+      putReply(email.reply
+        ? await api(`/replies/${email.reply.id}/rewrite`, { method: 'POST', body: { ...body, text } })
+        : await api('/replies', { method: 'POST', body: { ...body, email_id: email.id } }))
+    } catch (error) {
+      await replyTrouble(error, 'I could not write it')
+    }
+  })
+  const saveReply = async (id, text) => {
+    try {
+      putReply(await api(`/replies/${id}`, { method: 'PATCH', body: { text } }))
+    } catch (error) {
+      await replyTrouble(error, 'Your text was not saved')
+    }
+  }
+  /* `what` is "approve", "reject" or "reopen". Only an approval can lead to an email. */
+  const decide = (reply, what, text) => during(reply.email, what, async () => {
+    const { email } = reply
+    const byHand = what === 'approve' && !reply.canSend && reply.fromGmail
+    // Copied first, because a browser allows it only right after the click.
+    const copied = byHand && await navigator.clipboard.writeText(text).then(() => true, () => false)
+    try {
+      const saved = await api(`/replies/${reply.id}/decision`, { method: 'POST', body: { do: what, text } })
+      putReply(saved)
+      if (what === 'approve' && !byHand) put({ emails: await api('/emails') })
+      if (what === 'reject') notify({ title: 'Thrown away', message: `The reply to ${reply.to_name}`, action: { label: 'Undo', onClick: () => decide({ ...reply, status: 'rejected' }, 'reopen') } })
+      else if (saved.status === 'sent') notify({ variant: 'success', title: `Sent to ${reply.to_name}`, message: 'From your Gmail. The task is done.' })
+      // The reason stands beside the reply. This is for people who have already gone to another page.
+      else if (saved.error) notify({ variant: 'error', title: 'Your reply needs a look', message: `Something went wrong with the one to ${reply.to_name}.`, action: email && show(`/replies?open=e${email.id}`) })
+      else if (byHand) notify({ variant: 'success', title: copied ? 'Approved and copied' : 'Approved', message: `${copied ? 'Paste it' : 'Copy it'} in Gmail and send it.`, action: email?.url && { label: 'Open Gmail', onClick: () => open(email.url, '_blank', 'noopener') } })
+      else if (what === 'approve') notify({ variant: 'success', title: 'Approved', message: 'This is a sample, so nothing was sent.' })
+    } catch (error) {
+      await replyTrouble(error, what === 'approve' ? 'It was not approved' : 'That did not work')
+    }
+  })
+  const stopSending = async () => {
+    try {
+      put({ user: await api('/gmail', { method: 'PATCH', body: { can_send: false } }) })
+      notify({ variant: 'success', title: 'I no longer send', message: 'You copy your replies and send them yourself. To take the permission back at Google as well, disconnect Gmail and connect it again.' })
+    } catch (error) {
+      fail(error, { title: 'That did not work' })
+    }
+  }
+
+  /* A rule or a setting has changed emails. */
+  const loadEmails = () => api('/emails').then((emails) => put({ emails }), () => {})
+
+  /* Changed settings show at once and are saved one after the other. Says if it worked. */
+  const saveSettings = async (patch) => {
+    const all = wishes.current
+    const preferences = all.now = { ...all.now, ...patch }
+    const see = (preferences) => setData((now) => ({ ...now, user: { ...now.user, preferences } }))
+    see(preferences)
+    all.open += 1
+    const task = all.line.then(() => api('/account', { method: 'PATCH', body: { preferences } }))
+    all.line = task.catch(() => {})
+    let saved = null
+    try {
+      saved = await task
+      all.safe = saved.preferences
+      // They may give every email another priority.
+      if (patch.counts) await loadEmails()
+    } catch (error) {
+      fail(error, { title: 'Your change was not saved' })
+    }
+    all.open -= 1
+    if (!all.open) see(all.safe)
+    return Boolean(saved)
+  }
+  const saveName = async (name) => {
+    try {
+      const { name: saved } = await api('/account', { method: 'PATCH', body: { name } })
+      setData((now) => ({ ...now, user: { ...now.user, name: saved } }))
+      return true
+    } catch (error) {
+      fail(error, { title: 'Your name was not saved' })
+    }
+  }
+  const reload = () => api('/auth/me').then((user) => put({ user }), () => {})
+  /* Answers with what went wrong, or leaves. `proof` is { password } or { email }. */
+  const deleteAccount = async (proof) => {
+    try {
+      await api('/account/delete', { method: 'POST', body: proof })
+      localStorage.removeItem(autoKey)
+      navigate('/', { replace: true })
+      notify({ variant: 'success', title: 'Your account is deleted', message: 'Nothing of it is left in ARCMAIL.' })
+    } catch (error) {
+      return error.message
+    }
+  }
+
+  /* Changes to the categories, one after the other. Each step answers with the whole new list.
+     Returns what went wrong, or nothing. */
+  const saveCategories = async (steps, said) => {
+    let categories = data.categories
+    try {
+      for (const step of steps) categories = await step()
+      // A category that comes first or can wait also changes the priority of its emails.
+      put({ categories, emails: await api('/emails') })
+      notify({ variant: 'success', ...said })
+    } catch (error) {
+      if (error.status === 401) return fail(error)
+      // The steps before the problem are saved.
+      put({ categories })
+      return error.message
+    }
+  }
+
+  /* Every run goes through here: only one at a time, and the pages always show what was saved.
+     A quiet run stays out of sight until there is something to read. What the user wants meanwhile comes right after it. */
+  const agent = async (task, { quietly = false } = {}) => {
+    const before = running.current
+    if (before && (quietly || !before.quietly)) return true
+    const run = { quietly }
+    run.ended = new Promise((resolve) => { run.end = resolve })
+    running.current = run
+    if (!quietly) {
+      clearToasts()
+      setStep({ step: 'start' })
+    }
+    await before?.ended
+    const onStep = (now) => { if (!quietly || now.total || now.seconds) setStep(now) }
+    let error = null
+    await task(onStep).catch((e) => { error = e })
+    // Finished batches are saved even if a later one failed.
+    const now = await refresh().catch((e) => { error ??= e })
+    const last = running.current === run
+    if (last) running.current = null
+    setStep(last ? null : { step: 'start' })
+    run.end()
+    if (error && (error.status === 401 || !quietly)) fail(error, error.busy ? { variant: 'warning', title: 'I am already working', message: 'Please wait until I am done, then try again.' } : { title: 'I could not finish', stay: true })
+    return error ? Boolean(error.busy) : now
+  }
+
+  const report = (now, quietly) => {
+    if (!now.emails) return
+    const old = seen.current ?? data
+    const known = new Set(old.emails.filter((e) => e.reading).map((e) => e.id))
+    // The first reading has its own report on the overview.
+    if (!known.size) return
+    const fresh = now.emails.filter((e) => e.reading && !known.has(e.id))
+    const needed = fresh.filter((e) => !e.done && e.reading.needs_action).length
+    const updated = old.jobs.length && now.jobs.filter((j) => j.updated_at !== old.jobs.find((w) => w.id === j.id)?.updated_at).length
+    const jobNews = `${count(updated, 'job')} updated`
+    const shelves = now.categories.filter((c) => c.made_by === 'agent' && !c.rest && !old.categories.some((o) => o.id === c.id)).map((c) => c.name)
+    const more = [updated && `${jobNews}.`, shelves.length && `I made ${shelves.length === 1 ? 'a new category' : 'new categories'} for some of them: ${listed(shelves)}.`].filter(Boolean).join(' ')
+    // News can come while nobody is looking, so one toast stays and adds it up until it is closed.
+    const news = (toast) => {
+      seen.current = old
+      notify({ id: 'news', stay: true, onClose: () => { seen.current = null }, ...toast })
+    }
+    if (fresh.length) {
+      const needs = needed ? `${needed} ${needed === 1 ? 'needs' : 'need'} you.` : 'Nothing to do.'
+      news({ title: count(fresh.length, 'new email'), message: more ? `${needs} ${more}` : needs, action: show(needed ? '/tasks' : '/inbox') })
+    } else if (updated) news({ title: jobNews, action: show('/jobs') })
+    else if (!quietly) notify({ title: 'No new emails' })
+  }
+
+  /* `again` reads all emails from the start. `shelves` makes new categories for them first. */
+  const startAgent = async (again = false, shelves = false) => {
+    const all = again || shelves || !data.emails.some((e) => e.reading)
+    const now = await agent((onStep) => runAgent('/agent/run', { again, new_categories: shelves }, onStep))
+    if (!all || !now.emails) return report(now)
+    const read = now.emails.filter((e) => e.reading)
+    const todo = read.filter((e) => !e.done && e.reading.needs_action).length
+    const made = now.agent.runs.find((r) => r.kind === 'inbox')?.result.categories ?? 0
+    if (shelves) return notify(made ? { variant: 'success', title: `I made ${count(made, 'category', 'categories')}`, message: `Your ${count(read.length, 'email')} are sorted again.` } : { title: 'Your categories stay', message: 'I found none that fit your emails better.' })
+    notify({ variant: 'success', title: `I have read ${count(read.length, 'email')}`, message: `${made ? `I made ${count(made, 'category', 'categories')} for them. ` : ''}${todo ? `${count(todo, 'thing')} to do.` : 'You have nothing to do.'}` })
+  }
+
+  const startJobs = async (older = false) => {
+    let total = 0
+    const now = await agent((onStep) => runAgent('/jobs/run', { older }, (s) => { if (s.step === 'jobs_read') total = s.total; onStep(s) }))
+    if (!now.jobs) return
+    const had = new Set(data.jobs.map((j) => j.id))
+    const added = now.jobs.filter((j) => !had.has(j.id))
+    const open = added.filter((j) => j.status === 'found').length
+    if (added.length) notify({ variant: 'success', title: `${count(added.length, 'job')} added`, message: listed([added.length - open && count(added.length - open, 'application'), open && `${count(open, 'job')} you could apply for`].filter(Boolean)) })
+    else if (!now.jobs.length) notify({ title: 'I found no jobs', message: total ? `I read ${count(total, 'email')}. None is about a job.` : 'There are no job emails to read.' })
+    else if (total) notify({ title: 'No new jobs', message: 'I read the emails. The jobs you have are up to date.' })
+    else notify({ title: older ? 'No older job emails left' : 'No new job emails' })
+  }
+
+  /* Compares all jobs with the profile. What was compared already is not compared twice. */
+  const matchJobs = () => agent((onStep) => runAgent('/jobs/match', {}, onStep))
+  /* A job ad the user has copied, for a job on the list or as a new one. Answers with the number of the job. */
+  const readAd = async (text, job_id) => {
+    let id = null
+    const now = await agent((onStep) => runAgent('/jobs/ad', { text, job_id }, (s) => { if (s.step === 'job') id = s.id; else onStep(s) }))
+    const job = now.jobs?.find((j) => j.id === id)
+    if (job) notify({ variant: 'success', title: 'I have read the ad', message: `${nameOf(job)}. They ask for ${count(job.needs.length, 'thing')}.` })
+    return id
+  }
+  const saveProfile = async (body) => {
+    try {
+      const profile = await api('/profile', { method: 'PUT', body })
+      put({ profile, jobs: await api('/jobs') })
+      notify({ variant: 'success', title: 'Your profile is saved' })
+      if (data.jobs.some((j) => j.needs.length)) matchJobs()
+      return true
+    } catch (error) {
+      fail(error, { title: 'Your profile was not saved' })
+    }
+  }
+  /* The user knows something the profile does not say. */
+  const addSkill = async (skill) => {
+    try {
+      const profile = await api('/profile/skills', { method: 'POST', body: { skill } })
+      put({ profile, jobs: await api('/jobs') })
+      notify({ variant: 'success', title: `${skill} is in your profile now`, message: 'I have counted it for all your jobs.' })
+    } catch (error) {
+      fail(error, { title: 'It was not added' })
+    }
+  }
+  const removeProfile = async () => {
+    try {
+      await api('/profile', { method: 'DELETE' })
+      put({ profile: null, jobs: await api('/jobs') })
+      notify({ variant: 'success', title: 'Your profile is deleted', message: 'The comparisons with your jobs are gone, too.' })
+      return true
+    } catch (error) {
+      fail(error, { title: 'It was not deleted' })
+    }
+  }
+
+  const autoKey = user && `arcmail-auto-${user.id}`
+  useEffect(() => { if (autoKey) setAutoState(localStorage.getItem(autoKey) === 'on') }, [autoKey])
+  const setAuto = (on) => {
+    localStorage.setItem(autoKey, on ? 'on' : 'off')
+    setAutoState(on)
+    setChecked(null)
+  }
+
+  /* New mail: the same two agents, asking only for what is new. Without new emails the AI is not used. */
+  const lookForNew = useRef()
+  lookForNew.current = async () => {
+    const now = await agent(async (onStep) => {
+      await runAgent('/agent/run', { auto: true }, onStep)
+      if (data.jobs.length) await runAgent('/jobs/run', { auto: true }, onStep)
+    }, { quietly: true })
+    if (now.emails) {
+      report(now, true)
+      // Somebody who looks at the page has seen the toast.
+      const news = !document.hasFocus() && newsOf(data, now, now.user.preferences.notify)
+      if (news) tell({ ...news, onClick: () => navigate(news.to) })
+    }
+    setChecked({ at: Date.now(), ok: Boolean(now) })
+    return Boolean(now)
+  }
+  const gmailOpen = Boolean(user?.gmail?.active)
+  useEffect(() => {
+    if (!auto || !gmailOpen) return
+    let timer
+    let stopped = false
+    const tick = async () => {
+      const ok = await lookForNew.current()
+      if (!stopped) timer = setTimeout(tick, ok ? EVERY : AFTER_ERROR)
+    }
+    tick()
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [auto, gmailOpen])
+
+  const disconnect = async () => {
+    clearToasts()
+    try {
+      const { revoked } = await api('/gmail/disconnect', { method: 'POST' })
+      setAuto(false)
+      await refresh()
+      if (revoked) notify({ variant: 'success', title: 'Gmail is disconnected', message: 'Your emails and jobs are deleted here. You see the sample emails again.' })
+      else notify({ variant: 'warning', title: 'Google did not confirm', message: 'Your emails and jobs are deleted here, but please remove ARCMAIL at myaccount.google.com/connections.', stay: true })
+    } catch (error) {
+      fail(error, { title: 'That did not work' })
+    }
+  }
+
+  const signOut = async () => {
+    try {
+      await api('/auth/signout', { method: 'POST' })
+      navigate('/signin', { replace: true })
+    } catch (error) {
+      fail(error, { title: 'You are not signed out' })
+    }
+  }
+
+  const value = {
+    user, emails, jobs, replies, shelf, briefing: data.agent.briefing, runs: data.agent.runs, problem, load, refresh,
+    tasks: tasks.filter((t) => !t.done), doneTasks: tasks.filter((t) => t.done), change, changeTask, loadEmails, saveCategories, saveSettings, saveName, reload, deleteAccount, moveJob, removeJob, noteJob,
+    profile: data.profile, saveProfile, addSkill, removeProfile, matchJobs, readAd,
+    writing, writeReply, saveReply, decide, stopSending,
+    step, startAgent, startJobs, auto: auto && gmailOpen, setAuto, checked, disconnect, signOut,
+  }
+  return <App.Provider value={value}>{children}</App.Provider>
+}

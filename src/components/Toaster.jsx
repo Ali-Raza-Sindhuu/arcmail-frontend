@@ -46,7 +46,8 @@ export function notify({ variant = 'default', stay = false, id, onClose, ...cont
   toast.custom((id) => <Card id={id} variant={variant} {...content} />, { id, duration, onDismiss: onClose })
 }
 
-export const clearToasts = () => toast.dismiss()
+/* Closes the toast with this id, or all of them. */
+export const clearToasts = (id) => toast.dismiss(id)
 
 export default function Toaster() {
   return <Stack position="bottom-right" toastOptions={{ className: 'group w-[356px] rounded-[16px] font-sans' }} />

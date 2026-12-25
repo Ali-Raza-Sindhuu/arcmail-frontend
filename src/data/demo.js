@@ -14,7 +14,7 @@ const talk = [
 
 export const emails = [
   {
-    id: 1, from: 'Nadia Rahman', when: 'Today at 9:12', subject: 'Client demo moved to tomorrow', tag: 'Urgent', tone: 'red', todo: 'Send Nadia your slides', due: 'today',
+    id: 1, from: 'Nadia Rahman', when: 'Today at 9:12', subject: 'Client demo moved to tomorrow', tag: 'Critical', tone: 'red', todo: 'Send Nadia your slides', due: 'today',
     text: 'Hi Alex,\nthe client asked to move the demo to tomorrow at 10 am. Can you send me your slides tonight, so I can put everything together?',
     draft: 'Hi Nadia, no problem. I will send you my slides tonight, so you have time to put everything together. Best, Alex',
     answers: [
@@ -26,7 +26,7 @@ export const emails = [
     ],
   },
   {
-    id: 2, from: 'Lena Fischer', when: 'Yesterday at 16:40', subject: 'Interview invitation', tag: 'Urgent', tone: 'red', todo: 'Choose an interview time', due: 'Thursday',
+    id: 2, from: 'Lena Fischer', when: 'Yesterday at 16:40', subject: 'Interview invitation', tag: 'Critical', tone: 'red', todo: 'Choose an interview time', due: 'Thursday',
     text: 'Hi Alex,\nthank you for applying. We would like to invite you to a 45-minute video interview. Please choose a time by Thursday.',
     draft: 'Hi Lena, thank you for the invitation. I am free on [day and time]. I look forward to our talk. Best regards, Alex',
     answers: [
@@ -40,7 +40,7 @@ export const emails = [
     ],
   },
   {
-    id: 3, from: 'Omar Siddiq', when: 'Yesterday at 11:05', subject: 'Can you review the invoice?', tag: 'Important', tone: 'amber', todo: 'Check the hours on the invoice',
+    id: 3, from: 'Omar Siddiq', when: 'Yesterday at 11:05', subject: 'Can you review the invoice?', tag: 'High', tone: 'amber', todo: 'Check the hours on the invoice',
     text: 'Hey, I put the invoice draft in the shared folder. Could you check the hours before I send it out?',
     draft: 'Hi Omar, thanks. I will check the hours and write to you as soon as I am done. Best, Alex',
     answers: [
@@ -55,7 +55,7 @@ export const emails = [
 ]
 
 export const contract = {
-  from: 'Henrik Dahl', when: 'Wednesday at 18:26', subject: 'Finalizing the contract', tag: 'Urgent', tone: 'red',
+  from: 'Henrik Dahl', when: 'Wednesday at 18:26', subject: 'Finalizing the contract', tag: 'Critical', tone: 'red',
   text: 'Thanks for sending this over. I read the document and everything looks good.\n\nCan you send me the signed copy by Friday?',
   draft: 'Hi Henrik, thank you for checking it. I will send you the signed copy by Friday. Best, Alex',
   quick: ['I will send it today', 'Is Monday okay too?', 'I have a question first'],

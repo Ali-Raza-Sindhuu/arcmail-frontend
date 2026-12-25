@@ -3,7 +3,7 @@ import { lead, title, wrap } from './parts.jsx'
 const steps = [
   ['Connect your Gmail', 'You log in at Google and allow reading only. ARCMAIL never sees your password.'],
   ['The agent reads', 'It goes through your last 30 emails, sorts them and finds what you have to do.'],
-  ['You decide', 'Open your list, check the prepared replies and send them yourself.'],
+  ['You decide', 'Open your list, check the prepared replies and approve what may go out.'],
 ]
 
 export default function Steps() {
