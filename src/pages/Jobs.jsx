@@ -108,8 +108,9 @@ export default function Jobs() {
         open={Boolean(opened)}
         detail={current ? <JobDetail key={current.id} job={current} onBack={() => show(null)} onProfile={() => setSheet('profile')} onAd={() => setSheet(current)} /> : <p className="m-auto max-w-[34ch] p-8 text-center text-[14px] leading-[21px] text-mute">Pick a job</p>}
       >
-        <div className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-32 lg:px-3 lg:pb-6">
-          <div className="lg:px-2">
+        {/* The steps and the search stay, only the jobs below them scroll. A phone on its side has no room for that, so there everything scrolls. */}
+        <div className="flex min-h-0 flex-1 flex-col max-lg:[@media(max-height:480px)]:block max-lg:[@media(max-height:480px)]:overflow-y-auto">
+          <header className="shrink-0 px-4 pt-5 pb-2 lg:px-5">
             <div className="flex items-center gap-2">
               <h1 className="mr-auto text-[20px] leading-7 font-normal tracking-[-0.03em]">Jobs</h1>
               <button type="button" onClick={() => setSheet('profile')} className={`${profile ? quiet : primary} !h-9 !px-3.5 !text-[13px]`}><Icon path={icons.person} />{profile ? 'Profile' : 'Add profile'}</button>
@@ -119,20 +120,23 @@ export default function Jobs() {
             <Progress step={step} label="Job emails read" />
             <div className="mt-5"><Stations jobs={jobs} value={stage} onPick={(id) => set({ show: id, job: null }, { replace: true })} /></div>
             <Search value={query} onChange={setQuery} label="Search" className="mt-4" />
-          </div>
-          {parts.map((part) => (
-            <section key={part.id} aria-label={part.name} className="mt-5">
-              <h2 className="px-3 pb-1.5 text-[13px] leading-[18px] text-mute">{part.name}</h2>
-              <ul className="space-y-0.5">{part.jobs.map((j) => <Row key={j.id} job={j} active={current?.id === j.id} onClick={() => show(j.id)} />)}</ul>
-            </section>
-          ))}
-          {!parts.length && <p className="py-12 text-center text-[14px] text-mute">{query.trim() ? `No jobs match "${query.trim()}".` : 'No jobs here.'}</p>}
-          <div className="lg:px-2">
-            {!stage && !query && <Next jobs={jobs} onProfile={() => setSheet('profile')} />}
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              {gmail?.active && <button type="button" disabled={Boolean(step)} onClick={() => startJobs()} className={`${quiet} !h-9 !text-[13px]`}><Icon path={icons.refresh} />Check mail</button>}
-              {gmail?.active && <button type="button" disabled={Boolean(step)} onClick={() => startJobs(true)} title="Reads up to 24 older job emails" className={`${quiet} !h-9 !text-[13px]`}>Older emails</button>}
-              {over.map(([id, n]) => <button key={id} type="button" aria-pressed={stage === id} onClick={() => set({ show: stage === id ? null : id, job: null }, { replace: true })} className="h-9 px-2 text-[13px] font-medium text-mute underline-offset-4 transition-colors hover:text-ink hover:underline">{stage === id ? 'Show all jobs' : `${n} ${id === 'passed' ? 'not for you' : 'closed'}`}</button>)}
+          </header>
+          {/* Another step starts at the top of its list again. */}
+          <div key={stage ?? 'all'} className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-32 max-lg:[@media(max-height:480px)]:overflow-visible lg:px-3 lg:pb-6">
+            {parts.map((part) => (
+              <section key={part.id} aria-label={part.name} className="mb-3">
+                <h2 className="sticky top-0 z-10 bg-page px-3 pt-2.5 pb-1.5 text-[13px] leading-[18px] text-mute lg:bg-[#ebebeb]">{part.name}</h2>
+                <ul className="space-y-0.5">{part.jobs.map((j) => <Row key={j.id} job={j} active={current?.id === j.id} onClick={() => show(j.id)} />)}</ul>
+              </section>
+            ))}
+            {!parts.length && <p className="py-12 text-center text-[14px] text-mute">{query.trim() ? `No jobs match "${query.trim()}".` : 'No jobs here.'}</p>}
+            <div className="lg:px-2">
+              {!stage && !query && <Next jobs={jobs} onProfile={() => setSheet('profile')} />}
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {gmail?.active && <button type="button" disabled={Boolean(step)} onClick={() => startJobs()} className={`${quiet} !h-9 !text-[13px]`}><Icon path={icons.refresh} />Check mail</button>}
+                {gmail?.active && <button type="button" disabled={Boolean(step)} onClick={() => startJobs(true)} title="Reads up to 24 older job emails" className={`${quiet} !h-9 !text-[13px]`}>Older emails</button>}
+                {over.map(([id, n]) => <button key={id} type="button" aria-pressed={stage === id} onClick={() => set({ show: stage === id ? null : id, job: null }, { replace: true })} className="h-9 px-2 text-[13px] font-medium text-mute underline-offset-4 transition-colors hover:text-ink hover:underline">{stage === id ? 'Show all jobs' : `${n} ${id === 'passed' ? 'not for you' : 'closed'}`}</button>)}
+              </div>
             </div>
           </div>
         </div>
