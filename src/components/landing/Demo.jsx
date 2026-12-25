@@ -54,7 +54,7 @@ export default function Demo() {
           <Toast key="date" icon={icons.clock} color="bg-violet" title="Interview time due Thursday" text="Northwind, Frontend Developer" className="right-[-1.9rem] bottom-[19.6rem]" delay={1.6} />,
         ]}
       </AnimatePresence>
-      <div ref={box} className="grid min-h-[34rem] overflow-hidden rounded-[1.35rem] bg-[#ececea] shadow-sheet lg:h-[47.9rem] lg:grid-cols-[19.2rem_1fr] lg:grid-rows-[minmax(0,1fr)]">
+      <div ref={box} className="grid min-h-[34rem] max-lg:grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-[#ececea] shadow-sheet lg:h-[47.9rem] lg:grid-cols-[19.2rem_1fr] lg:grid-rows-[minmax(0,1fr)]">
         <div className="flex flex-col p-3.5 max-lg:pb-0">
           <div className="flex h-9 items-center gap-2.5 px-2 text-[1.05rem] font-semibold"><LogoTile className="size-[1.6rem] rounded-[0.45rem]" />ARCMAIL</div>
           <div className="mt-3 flex h-[2.3rem] items-center gap-2.5 rounded-[0.7rem] bg-paper px-3 text-[1rem] font-medium shadow-[0_1px_2px_rgb(15_15_15/0.06)]">
@@ -85,10 +85,13 @@ export default function Demo() {
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col rounded-[1.1rem] bg-paper text-left max-lg:m-2 lg:my-0 lg:rounded-none">
-          <div className="flex h-[3.6rem] items-center gap-1 border-b border-line px-4 text-soft">
-            <span className="text-[1rem] font-medium text-ink">{email ? email.todo : 'All done'}</span>
-            {email?.due && <Tag tone="violet" className="ml-2">Due {email.due}</Tag>}
-            {email && <button type="button" onClick={() => finish(open)} className="ml-auto flex h-9 items-center gap-2 rounded-[0.6rem] px-3 text-[0.95rem] font-medium transition-colors hover:bg-page"><Icon path={icons.check} className="size-[1.05rem]" />Mark done</button>}
+          {/* On a phone the date goes under the task, and the button is only its icon, so nothing is squeezed. */}
+          <div className="flex items-center gap-1 border-b border-line px-4 text-soft max-sm:justify-between max-sm:gap-3 max-sm:py-3 sm:h-[3.6rem]">
+            <div className="min-w-0 sm:contents">
+              <span className="text-[1rem] font-medium text-ink max-sm:block max-sm:leading-[1.35rem]">{email ? email.todo : 'All done'}</span>
+              {email?.due && <Tag tone="violet" className="max-sm:mt-1.5 sm:ml-2">Due {email.due}</Tag>}
+            </div>
+            {email && <button type="button" onClick={() => finish(open)} className="flex items-center gap-2 rounded-[0.6rem] text-[0.95rem] font-medium transition-colors hover:bg-page max-sm:size-10 max-sm:shrink-0 max-sm:justify-center max-sm:border max-sm:border-line sm:ml-auto sm:h-9 sm:px-3"><Icon path={icons.check} className="size-[1.05rem]" /><span className="max-sm:sr-only">Mark done</span></button>}
           </div>
           <AnimatePresence mode="wait" initial={false}>
             {email ? (

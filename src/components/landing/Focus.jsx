@@ -12,7 +12,7 @@ const points = [
 export default function Focus() {
   const [said, setSaid] = useState([])
   return (
-    <section className={`${wrap} grid gap-10 pt-24 lg:grid-cols-[minmax(0,30.4rem)_minmax(0,42.4rem)] lg:justify-between lg:pt-[9rem]`}>
+    <section className={`${wrap} grid gap-10 pt-24 max-lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,30.4rem)_minmax(0,42.4rem)] lg:justify-between lg:pt-[9rem]`}>
       <div className="lg:pt-6">
         <h2 className="tracking-[-0.03em]">
           <span className="block text-[3.6rem] leading-none font-medium text-[#85888d] lg:text-[5.35rem]">Focus</span>
@@ -30,7 +30,7 @@ export default function Focus() {
       </div>
       <div className="rounded-[1.9rem] bg-well p-3 lg:p-[1.45rem]">
         <div className="flex min-h-[32rem] flex-col rounded-[1.2rem] bg-paper shadow-sheet lg:h-[39.75rem]">
-          <div className="flex h-[3.7rem] shrink-0 items-center justify-between border-b border-line px-5 text-[1rem] font-medium"><span>Send the signed contract</span><span className="text-mute">Due Friday</span></div>
+          <div className="flex h-[3.7rem] shrink-0 items-center justify-between gap-3 border-b border-line px-5 text-[1rem] font-medium max-sm:px-4 max-sm:text-[0.95rem] max-sm:leading-[1.3rem]"><span>Send the signed contract</span><span className="shrink-0 text-mute">Due Friday</span></div>
           <Chat {...contract} said={said} setSaid={setSaid} />
         </div>
       </div>

@@ -11,7 +11,7 @@ function Message({ mine, from, when = 'Just now', children }) {
     <div className="flex gap-3">
       <Avatar name={from} className="size-[2.45rem] rounded-[0.65rem] text-[1rem]" />
       <div className="min-w-0">
-        <p><span className="font-semibold">{from}</span> <span className="ml-1 text-mute">{when}</span></p>
+        <p><span className="font-semibold">{from}</span> <span className="ml-1 text-mute max-sm:ml-0 max-sm:inline-block">{when}</span></p>
         <div className="mt-0.5 whitespace-pre-line text-soft">{children}</div>
       </div>
     </div>
@@ -28,6 +28,8 @@ export default function Chat({ subject, tag, tone, from, when, text, draft, answ
   const id = useId()
   const name = from.split(' ')[0]
   const empty = !value.trim()
+  // On a phone the box is one line after the first message, like in any chat app.
+  const chatting = said.length > 0
   const left = quick.filter((q) => !said.some((m) => m.text === q))
 
   // Shows the newest message without moving the page.
@@ -79,21 +81,22 @@ export default function Chat({ subject, tag, tone, from, when, text, draft, answ
           {left.map((q) => <button key={q} type="button" disabled={waiting > 0} onClick={() => send(q)} className="h-[2.2rem] rounded-full border border-edge px-3.5 font-medium transition-[color,background-color,border-color,opacity] not-disabled:hover:border-ink not-disabled:hover:bg-page disabled:cursor-default disabled:opacity-50">{q}</button>)}
         </div>
       )}
-      <form onSubmit={(e) => { e.preventDefault(); send(value) }} className="mt-4 rounded-[0.9rem] border border-line bg-paper p-4 shadow-[0_6px_18px_-10px_rgb(15_15_15/0.18)] transition-colors focus-within:border-ink">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[0.95rem]">
+      <form onSubmit={(e) => { e.preventDefault(); send(value) }} className={`mt-4 rounded-[0.9rem] border border-line bg-paper shadow-[0_6px_18px_-10px_rgb(15_15_15/0.18)] transition-colors focus-within:border-ink sm:p-4 ${chatting ? 'max-sm:flex max-sm:items-end max-sm:gap-2 max-sm:rounded-[1.5rem] max-sm:p-1 max-sm:pl-4' : 'max-sm:p-3'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[0.95rem] max-sm:sr-only">
           <label htmlFor={id} className="whitespace-nowrap"><span className="text-mute">To:</span> <span className="ml-1 font-medium">{from}</span></label>
-          {!said.length && <Tag><Icon path={icons.spark} className="size-[0.95rem]" />Draft ready</Tag>}
+          {!chatting && <Tag className="max-sm:hidden"><Icon path={icons.spark} className="size-[0.95rem]" />Draft ready</Tag>}
         </div>
         <textarea
-          id={id} rows={2} value={value} onChange={(e) => setValue(e.target.value)} placeholder={`Write to ${name}`} enterKeyHint="send"
+          id={id} rows={chatting ? 1 : 2} value={value} onChange={(e) => setValue(e.target.value)} placeholder={`Write to ${name}`} enterKeyHint="send"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(value) } }}
-          className="mt-2.5 block field-sizing-content max-h-[7.9rem] min-h-[3.1rem] w-full resize-none bg-transparent outline-none placeholder:text-[#74777c]"
+          className={`block field-sizing-content max-h-[7.9rem] w-full resize-none bg-transparent outline-none placeholder:text-[#74777c] sm:mt-2.5 sm:min-h-[3.1rem] ${chatting ? 'max-sm:min-w-0 max-sm:flex-1 max-sm:py-[0.45rem]' : 'max-sm:px-1'}`}
         />
-        <div className="mt-3 flex items-center gap-2">
-          <span className="mr-auto pr-2 text-[0.875rem] leading-[1.2rem] text-mute">In ARCMAIL nothing leaves without your click</span>
-          {!empty && <button type="button" onClick={copy} aria-label={copied ? 'Copied' : 'Copy the text'} title="Copy" className="grid size-[2.4rem] shrink-0 place-items-center rounded-[0.6rem] text-soft transition-colors hover:bg-page hover:text-ink"><Icon path={copied ? icons.check : icons.copy} className="size-[1.1rem]" /></button>}
+        <div className={`flex items-center gap-2 sm:mt-3 ${chatting ? '' : 'max-sm:mt-2.5'}`}>
+          {!chatting && <Tag className="mr-auto sm:hidden"><Icon path={icons.spark} className="size-[0.95rem]" />Draft ready</Tag>}
+          <span className="mr-auto pr-2 text-[0.875rem] leading-[1.2rem] text-mute max-sm:hidden">In ARCMAIL nothing leaves without your click</span>
+          {!empty && <button type="button" onClick={copy} aria-label={copied ? 'Copied' : 'Copy the text'} title="Copy" className={`grid size-[2.4rem] shrink-0 place-items-center rounded-[0.6rem] text-soft transition-colors hover:bg-page hover:text-ink ${chatting ? 'max-sm:hidden' : ''}`}><Icon path={copied ? icons.check : icons.copy} className="size-[1.1rem]" /></button>}
           {/* Not `disabled`, and no focus on a click: whoever is typing stays in the text box. */}
-          <button type="submit" aria-disabled={empty} onMouseDown={(e) => e.preventDefault()} className={`inline-flex h-[2.4rem] shrink-0 items-center justify-center gap-2 rounded-[0.6rem] bg-ink text-[1rem] max-sm:w-[2.4rem] sm:px-4 font-medium text-white transition-[background-color,opacity] ${empty ? 'cursor-default opacity-35' : 'hover:bg-[#2b2b2b]'}`}><Icon path={icons.send} className="size-[1.05rem]" /><span className="max-sm:sr-only">Send</span></button>
+          <button type="submit" aria-disabled={empty} onMouseDown={(e) => e.preventDefault()} className={`inline-flex h-[2.4rem] shrink-0 items-center justify-center gap-2 bg-ink text-[1rem] font-medium text-white transition-[background-color,opacity] max-sm:w-[2.4rem] sm:rounded-[0.6rem] sm:px-4 ${chatting ? 'max-sm:rounded-full' : 'max-sm:rounded-[0.6rem]'} ${empty ? 'cursor-default opacity-35' : 'hover:bg-[#2b2b2b]'}`}><Icon path={icons.send} className="size-[1.05rem]" /><span className="max-sm:sr-only">Send</span></button>
         </div>
       </form>
     </div>
