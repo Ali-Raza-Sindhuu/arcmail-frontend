@@ -52,7 +52,7 @@ export const took = (ms) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} seconds` :
 
 const makers = { openai: 'OpenAI', qwen: 'Alibaba' }
 export const shortName = (model) => model.split('/').at(-1)
-export const makerOf = (model) => makers[model.split('/')[0]]
+export const makerOf = (model) => (model.startsWith('gpt-') ? 'OpenAI' : makers[model.split('/')[0]])
 
 /* One run the way the list shows it. */
 export function describeRun(run, replies) {
