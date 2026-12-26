@@ -26,8 +26,11 @@ export function newsOf(before, now, wishes) {
   const replies = wishes.includes('replies') ? now.replies.filter((r) => r.status === 'waiting' && !before.replies.some((b) => b.id === r.id)) : []
   const jobs = wishes.includes('jobs') ? now.jobs.filter((j) => j.updated_at !== old.get(j.id)) : []
 
+  const applications = wishes.includes('jobs') ? now.jobs.filter((j) => j.application?.status === 'waiting' && !before.jobs.find((b) => b.id === j.id)?.application) : []
+
   const about = (e) => e.reading.todo ?? e.reading.summary
   const rest = [
+    applications.length && `${count(applications.length, 'application')} ready for your yes`,
     replies.length === 1 ? `A reply to ${replies[0].to_name} waits for your OK` : replies.length && `${replies.length} replies wait for your OK`,
     jobs.length && `${count(jobs.length, 'job')} updated`,
   ].filter(Boolean)

@@ -23,6 +23,7 @@ export function describeReply(reply, email, gmail) {
 }
 
 const tellers = {
+  cv: ({ wish, again }) => (again ? 'I took a CV that I made for a job like this' : wish ? `I changed the CV. You asked: "${wish}"` : 'I made a CV for this job'),
   written: ({ tone, wish }) => `I wrote it${tone ? ` in a ${tone} tone` : ''}${wish ? `. You asked: "${wish}"` : ''}`,
   rewritten: ({ tone, wish }) => (wish ? `I wrote it again. You asked: "${wish}"` : `I wrote it again in a ${tone} tone`),
   approved: ({ changed }) => (changed ? 'You changed it and approved it' : 'You approved it'),

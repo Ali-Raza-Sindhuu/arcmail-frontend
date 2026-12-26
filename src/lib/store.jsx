@@ -29,6 +29,10 @@ export function AppProvider({ children }) {
   const [auto, setAutoState] = useState(false)
   // What happens to replies right now, by email: { 12: 'write' }.
   const [writing, setWriting] = useState({})
+  // What happens to applications right now, by job: { 3: 'cv' }.
+  const [making, setMaking] = useState({})
+  // The agent reads the main CV in Google Drive.
+  const [readingCv, setReadingCv] = useState(false)
   // When the last automatic check ended, and if it worked.
   const [checked, setChecked] = useState(null)
   // The run that is going on: { quietly, ended }.
@@ -218,6 +222,84 @@ export function AppProvider({ children }) {
     }
   }
 
+  /* --- applications --- */
+
+  const mark = (id, doing) => setMaking(({ [id]: _, ...rest }) => (doing ? { ...rest, [id]: doing } : rest))
+  const putJob = (job) => setData((now) => ({ ...now, jobs: now.jobs.map((j) => (j.id === job.id ? job : j)) }))
+  const deskOpen = () => Boolean(new URLSearchParams(location.search).get('apply'))
+  const toDesk = (job, label = 'Look') => ({ label, onClick: () => navigate(`/jobs?job=${job.id}&apply=${job.id}`) })
+
+  /* The agent makes the CV and writes the email. Nothing is sent. */
+  const prepareApplication = async (id) => {
+    if (step) return
+    const now = await agent((onStep) => runAgent(`/jobs/${id}/application`, {}, onStep), { first: { step: 'jobs_apply', job: id, doing: 'cv' } })
+    const job = now.jobs?.find((j) => j.id === id)
+    // Who watches the desk sees it there.
+    if (job?.application && !deskOpen()) notify({ variant: 'success', title: 'Your application is ready', message: nameOf(job), action: toDesk(job) })
+  }
+  /* One question about an application. Answers with the job as it is now, or nothing if it did not work. */
+  const workOn = async (id, doing, path, options, title) => {
+    if (doing) mark(id, doing)
+    try {
+      const job = await api(`/jobs/${id}/application${path}`, options)
+      putJob(job)
+      return job
+    } catch (error) {
+      fail(error, { title })
+      // Somebody was faster, maybe in another window. Show what is true now.
+      if (error.status === 409 || error.status === 404) await api('/jobs').then((jobs) => put({ jobs }), () => {})
+    } finally {
+      if (doing) mark(id, null)
+    }
+  }
+  /* What the user types: { to_address, subject, text }. */
+  const saveApplication = (id, patch) => workOn(id, null, '', { method: 'PATCH', body: patch }, 'Your change was not saved')
+  /* `part` is "email" or "cv". */
+  const changeApplication = (id, { part, ...how }) => workOn(id, part === 'cv' ? 'cv' : 'write', '/change', { method: 'POST', body: { part, timezone, ...how } }, 'I could not change it')
+  /* `what` is "approve", "reject", "reopen", or "sent" for people who have sent it by hand. Only "approve" can lead to an email. */
+  const decideApplication = async (id, what, text) => {
+    const job = await workOn(id, what, '/decision', { method: 'POST', body: { do: what, text } }, what === 'approve' ? 'It was not sent' : 'That did not work')
+    if (!job) return
+    // The email that told about the job is done, too.
+    if (what === 'approve' || what === 'sent') put({ emails: await api('/emails').catch(() => data.emails) })
+    if (deskOpen()) return job
+    if (what === 'reject') notify({ title: 'Thrown away', message: `The application for ${nameOf(job)}`, action: { label: 'Undo', onClick: () => decideApplication(id, 'reopen') } })
+    else if (job.application.status === 'sent') notify({ variant: 'success', title: 'Your application is on its way', message: nameOf(job) })
+    else if (job.application.error) notify({ variant: 'error', title: 'Your application needs a look', message: nameOf(job), action: toDesk(job) })
+    return job
+  }
+  const setApplyTo = async (id, apply_to) => {
+    const before = data.jobs.find((j) => j.id === id)
+    return save('jobs', before, { ...before, apply_to }, { apply_to })
+  }
+
+  /* Reads the main CV in Google Drive. It fills an empty job profile, too. */
+  const readCv = async () => {
+    setReadingCv(true)
+    try {
+      const drive = await api('/drive/read', { method: 'POST' })
+      const [me, profile, jobs] = await Promise.all(['/auth/me', '/profile', '/jobs'].map((path) => api(path)))
+      put({ user: me, profile, jobs })
+      const { skills, work, projects } = drive.cv
+      notify({ variant: 'success', title: 'I know your CV now', message: listed([count(skills.length, 'skill'), work.length && count(work.length, 'job'), projects.length && count(projects.length, 'project')].filter(Boolean)) })
+      if (profile && jobs.some((j) => j.needs.length && (!j.needs[0].fit || j.outdated))) matchJobs()
+    } catch (error) {
+      fail(error, { title: 'I could not read your CV' })
+      reload()
+    }
+    setReadingCv(false)
+  }
+  const dropCv = async () => {
+    try {
+      await api('/drive', { method: 'DELETE' })
+      setData((now) => ({ ...now, user: { ...now.user, drive: null } }))
+      notify({ variant: 'success', title: 'I have forgotten your CV', message: 'The files in your Drive stay. To end the access at Google as well, remove ARCMAIL at myaccount.google.com/connections. This ends Gmail here, too.', stay: true })
+      return true
+    } catch (error) {
+      fail(error, { title: 'That did not work' })
+    }
+  }
+
   /* A rule or a setting has changed emails. */
   const loadEmails = () => api('/emails').then((emails) => put({ emails }), () => {})
 
@@ -284,7 +366,7 @@ export function AppProvider({ children }) {
 
   /* Every run goes through here: only one at a time, and the pages always show what was saved.
      A quiet run stays out of sight until there is something to read. What the user wants meanwhile comes right after it. */
-  const agent = async (task, { quietly = false } = {}) => {
+  const agent = async (task, { quietly = false, first = { step: 'start' } } = {}) => {
     const before = running.current
     if (before && (quietly || !before.quietly)) return true
     const run = { quietly }
@@ -292,14 +374,25 @@ export function AppProvider({ children }) {
     running.current = run
     if (!quietly) {
       clearToasts()
-      setStep({ step: 'start' })
+      setStep(first)
     }
+    const applied = new Set()
+    const seeStep = (now) => {
+      if (now.step !== 'jobs_apply') return
+      applied.add(now.job)
+      mark(now.job, now.doing)
+    }
+    seeStep(first)
     await before?.ended
-    const onStep = (now) => { if (!quietly || now.total || now.seconds) setStep(now) }
+    const onStep = (now) => {
+      seeStep(now)
+      if (!quietly || now.total || now.seconds) setStep(now)
+    }
     let error = null
     await task(onStep).catch((e) => { error = e })
     // Finished batches are saved even if a later one failed.
     const now = await refresh().catch((e) => { error ??= e })
+    applied.forEach((id) => mark(id, null))
     const last = running.current === run
     if (last) running.current = null
     setStep(last ? null : { step: 'start' })
@@ -317,9 +410,11 @@ export function AppProvider({ children }) {
     const fresh = now.emails.filter((e) => e.reading && !known.has(e.id))
     const needed = fresh.filter((e) => !e.done && e.reading.needs_action).length
     const updated = old.jobs.length && now.jobs.filter((j) => j.updated_at !== old.jobs.find((w) => w.id === j.id)?.updated_at).length
+    const prepared = now.jobs.filter((j) => j.application?.status === 'waiting' && !old.jobs.find((w) => w.id === j.id)?.application).length
+    const ready = `${count(prepared, 'application')} ready for your yes`
     const jobNews = `${count(updated, 'job')} updated`
     const shelves = now.categories.filter((c) => c.made_by === 'agent' && !c.rest && !old.categories.some((o) => o.id === c.id)).map((c) => c.name)
-    const more = [updated && `${jobNews}.`, shelves.length && `I made ${shelves.length === 1 ? 'a new category' : 'new categories'} for some of them: ${listed(shelves)}.`].filter(Boolean).join(' ')
+    const more = [prepared && `${ready}.`, updated && `${jobNews}.`, shelves.length && `I made ${shelves.length === 1 ? 'a new category' : 'new categories'} for some of them: ${listed(shelves)}.`].filter(Boolean).join(' ')
     // News can come while nobody is looking, so one toast stays and adds it up until it is closed.
     const news = (toast) => {
       seen.current = old
@@ -328,7 +423,7 @@ export function AppProvider({ children }) {
     if (fresh.length) {
       const needs = needed ? `${needed} ${needed === 1 ? 'needs' : 'need'} you.` : 'Nothing to do.'
       news({ title: count(fresh.length, 'new email'), message: more ? `${needs} ${more}` : needs, action: show(needed ? '/tasks' : '/inbox') })
-    } else if (updated) news({ title: jobNews, action: show('/jobs') })
+    } else if (updated || prepared) news({ title: prepared ? ready : jobNews, action: show('/jobs') })
     else if (!quietly) notify({ title: 'No new emails' })
   }
 
@@ -346,10 +441,18 @@ export function AppProvider({ children }) {
 
   const startJobs = async (older = false) => {
     let total = 0
-    const now = await agent((onStep) => runAgent('/jobs/run', { older }, (s) => { if (s.step === 'jobs_read') total = s.total; onStep(s) }))
+    const now = await agent((onStep) => runAgent('/jobs/run', { older }, (s) => {
+      if (s.step === 'jobs_read') total = s.total
+      // Every batch is looked through first. The line that shows how far it is stays meanwhile.
+      if (s.step !== 'jobs_guard' || !total) onStep(s)
+    }))
     if (!now.jobs) return
     const had = new Set(data.jobs.map((j) => j.id))
     const added = now.jobs.filter((j) => !had.has(j.id))
+    const waited = new Set(data.jobs.filter((j) => j.application).map((j) => j.id))
+    const ready = now.jobs.filter((j) => j.application?.status === 'waiting' && !waited.has(j.id))
+    // What waits for the user comes first.
+    if (ready.length) return notify({ variant: 'success', title: `${count(ready.length, 'application')} ready for your yes`, message: listed(ready.slice(0, 3).map(nameOf)), stay: true, action: toDesk(ready[0]) })
     const open = added.filter((j) => j.status === 'found').length
     if (added.length) notify({ variant: 'success', title: `${count(added.length, 'job')} added`, message: listed([added.length - open && count(added.length - open, 'application'), open && `${count(open, 'job')} you could apply for`].filter(Boolean)) })
     else if (!now.jobs.length) notify({ title: 'I found no jobs', message: total ? `I read ${count(total, 'email')}. None is about a job.` : 'There are no job emails to read.' })
@@ -463,6 +566,7 @@ export function AppProvider({ children }) {
     tasks: tasks.filter((t) => !t.done), doneTasks: tasks.filter((t) => t.done), change, changeTask, loadEmails, saveCategories, saveSettings, saveName, reload, deleteAccount, moveJob, removeJob, noteJob,
     profile: data.profile, saveProfile, addSkill, removeProfile, matchJobs, readAd,
     writing, writeReply, saveReply, decide, stopSending,
+    making, prepareApplication, saveApplication, changeApplication, decideApplication, setApplyTo, readingCv, readCv, dropCv,
     step, startAgent, startJobs, auto: auto && gmailOpen, setAuto, checked, disconnect, signOut,
   }
   return <App.Provider value={value}>{children}</App.Provider>

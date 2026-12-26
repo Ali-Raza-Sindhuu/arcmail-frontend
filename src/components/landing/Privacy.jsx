@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { lead, title, wrap } from './parts.jsx'
 
 const facts = [
-  ['Read only', 'ARCMAIL starts with reading and nothing else. Sending is a second permission, and then every reply waits for your click.'],
+  ['Read only', 'ARCMAIL starts with reading and nothing else. Sending is a second permission, and then every email waits for your click.'],
   ['Locked access', 'The key to your Gmail is encrypted before it is saved, and you can end it at any time.'],
   ['Yours to remove', 'Disconnect Gmail, and your emails and jobs are deleted from ARCMAIL right away.'],
 ]
@@ -23,7 +23,7 @@ export function Privacy() {
   return (
     <section className={`${wrap} pt-28 lg:pt-[9.5rem]`}>
       <h2 className={title}>Your emails<br />stay your emails</h2>
-      <p className={`mt-6 max-w-[46rem] ${lead}`}>To sort an email, ARCMAIL sends its sender, subject and a short preview to OpenAI, or to Groq if OpenAI does not answer. These AI services also get the text of job emails, and of emails that need an answer. <Link to="/privacy" className="text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink">Read the Privacy Policy</Link></p>
+      <p className={`mt-6 max-w-[46rem] ${lead}`}>To sort an email, ARCMAIL sends its sender, subject and a short preview to OpenAI, or to Groq if OpenAI does not answer. These AI services also get the text of job emails, of emails that need an answer, and of your CV if you pick one. <Link to="/privacy" className="text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink">Read the Privacy Policy</Link></p>
       <ul className="mt-12 grid border-t border-edge lg:mt-[4.2rem] lg:grid-cols-3">
         {facts.map(([name, text], i) => (
           <li key={name} className={`py-7 max-lg:border-b max-lg:border-edge lg:pr-6 lg:pb-3 ${i ? 'lg:border-l lg:border-edge lg:pl-[1.9rem]' : ''}`}>

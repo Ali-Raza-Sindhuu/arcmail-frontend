@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cvReady, isAddress } from '../../lib/apply.js'
 import { calendarLink, stepOf } from '../../lib/tasks.js'
 import { count } from '../../lib/inbox.js'
 import { nameOfType, stages } from '../../lib/jobs.js'
@@ -8,11 +9,70 @@ import { Back, Close } from '../app/Open.jsx'
 import { Due, Fold, bar, primary, quiet } from '../app/parts.jsx'
 import Avatar from '../app/Avatar.jsx'
 import { GmailMark, Icon, icons } from '../ui.jsx'
+import { Papers } from './CvPaper.jsx'
+import CvSheet from './CvSheet.jsx'
 import Fit from './Fit.jsx'
 import { Notes, Story } from './Story.jsx'
 import Way from './Way.jsx'
+import { useDesk } from './useDesk.js'
 
 const siteOf = (link) => new URL(link).hostname.replace(/^www\./, '')
+
+/* The address an application goes to, for ads that do not name one. */
+function AddAddress({ job }) {
+  const { setApplyTo } = useApp()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="mt-3 flex items-center gap-2 text-[13px] leading-[18px] font-medium text-mute underline-offset-4 transition-colors hover:text-ink hover:underline"><Icon path={icons.mail} />I know their email address</button>
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (isAddress(text)) setApplyTo(job.id, text.trim()) }} className="relative mt-3 max-w-md">
+      <input type="email" required autoFocus aria-label="Their email address" value={text} maxLength={320} onChange={(e) => setText(e.target.value)} placeholder="jobs@company.com" className="h-11 w-full rounded-full border border-edge bg-paper pr-12 pl-4 text-[14px] outline-none placeholder:text-mute focus:border-ink max-lg:text-base" />
+      <button type="submit" aria-label="Save the address" disabled={!isAddress(text)} className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-ink text-white transition-opacity disabled:opacity-25"><Icon path={icons.check} /></button>
+    </form>
+  )
+}
+
+/* A job the user can still apply for. The agent makes the CV and the email, and there is one next step at a time. */
+function Apply({ job, ad }) {
+  const { user, step, making, moveJob, prepareApplication, decideApplication } = useApp()
+  const [, openDesk] = useDesk()
+  const [cv, setCv] = useState(false)
+  const { application } = job
+  const doing = making[job.id]
+  const show = () => openDesk(job.id)
+  const start = () => {
+    if (!cvReady(user)) return setCv(true)
+    openDesk(job.id)
+    prepareApplication(job.id)
+  }
+  const no = <button key="no" type="button" onClick={() => moveJob(job.id, 'passed')} className={quiet}>Not for me</button>
+  const did = <button key="did" type="button" onClick={() => moveJob(job.id, 'applied')} className={job.apply_to ? quiet : primary}><Icon path={icons.check} />I have applied</button>
+  const keep = <button key="save" type="button" onClick={() => moveJob(job.id, 'saved')} className={job.apply_to ? quiet : primary}>Save it</button>
+  const to = job.apply_to && <span className="flex min-w-0 items-center gap-1.5"><Icon path={icons.mail} className="size-3.5" /><span className="truncate">{application?.to_address ?? job.apply_to}</span></span>
+  const saved = job.status === 'saved'
+
+  const [title, note, buttons] = doing && !application ? [doing === 'write' ? 'I am writing your email' : 'I am making your CV', 'Nothing is sent without your yes', <button key="watch" type="button" onClick={show} className={quiet}>Watch</button>]
+    : application?.ready ? ['Your application is ready', to, <><button key="check" type="button" onClick={show} className={primary}>Check and send</button>{no}</>]
+    : application?.toSend ? ['Now you send it', to, <button key="on" type="button" onClick={show} className={primary}>Go on</button>]
+    : application?.status === 'sending' ? [application.stuck ? 'Gmail did not confirm' : 'Gmail is sending it', to, <button key="look" type="button" onClick={show} className={quiet}>Look</button>]
+    : application?.status === 'rejected' ? [saved ? 'Send your application' : 'Is this one for you?', 'You threw your application away', <><button key="back" type="button" onClick={() => { show(); decideApplication(job.id, 'reopen') }} className={primary}>Take it back</button>{saved ? did : no}{ad}</>]
+    : [saved ? 'Send your application' : 'Is this one for you?', to, <>{job.apply_to && <button key="go" type="button" disabled={Boolean(step)} onClick={start} className={primary}><Icon path={icons.pen} />Prepare my application</button>}{saved ? did : <>{keep}{no}</>}{ad}</>]
+  return (
+    <section aria-label="What to do now" className="group/apply mt-5 rounded-[16px] bg-page p-4">
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><p role="status" className="min-w-0 text-[16px] leading-6 font-medium text-balance">{title}</p>{job.due && <Due email={{ deadline: job.due }} />}</div>
+          {note && <div className="mt-1 text-[13px] leading-[19px] text-mute">{note}</div>}
+          {job.applyLate && <p className="mt-1 text-[13px] leading-[19px] text-mute">The last day was {job.applyWhen}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">{buttons}</div>
+          {!job.apply_to && !application && <AddAddress job={job} />}
+        </div>
+        {(job.apply_to || application) && <Papers working={Boolean(doing)} className="max-sm:hidden" />}
+      </div>
+      {cv && <CvSheet onClose={() => setCv(false)} />}
+    </section>
+  )
+}
 
 /* The one thing to do now, with its time and its buttons. */
 function Now({ job }) {
@@ -27,15 +87,13 @@ function Now({ job }) {
       </section>
     )
   }
+  if (job.open && !job.warning) return <Apply job={job} ad={ad} />
   const task = stepOf(job, tasks)
-  const until = job.applyLate ? `The last day was ${job.applyWhen}` : ''
-  const [title, note, buttons] = job.warning && job.open ? ['Do not apply here', 'Send no money, no ID and no bank details. Open none of its links.', <><button key="no" type="button" onClick={move('passed')} className={primary}>Take it off my list</button>{job.status === 'found' && <button key="save" type="button" onClick={move('saved')} className={quiet}>Save it anyway</button>}</>]
-    : job.status === 'found' ? ['Is this one for you?', until, <><button key="save" type="button" onClick={move('saved')} className={primary}>Save it</button><button key="no" type="button" onClick={move('passed')} className={quiet}>Not for me</button>{ad}</>]
-    : job.status === 'saved' ? ['Send your application', until, <><button key="did" type="button" onClick={move('applied')} className={primary}><Icon path={icons.check} />I have applied</button>{ad}</>]
-      : task ? [task.title, '', <><button key="done" type="button" onClick={() => changeTask(task, { done: true })} className={primary}><Icon path={icons.check} />Done</button>{task.due && !task.late && <a key="cal" href={calendarLink(task)} target="_blank" rel="noopener noreferrer" className={quiet}><Icon path={icons.calendar} />Add to calendar</a>}{ad}</>]
-        : [job.silent >= 14 ? `No answer for ${count(job.silent, 'day')}` : 'Wait for their answer', job.silent >= 14 ? 'You can ask them now.' : `${job.appliedLast ? 'You applied' : 'Last sign'} ${job.lastWhen}`, ad]
+  const [title, note, buttons] = job.open ? ['Do not apply here', 'Send no money, no ID and no bank details. Open none of its links.', <><button key="no" type="button" onClick={move('passed')} className={primary}>Take it off my list</button>{job.status === 'found' && <button key="save" type="button" onClick={move('saved')} className={quiet}>Save it anyway</button>}</>]
+    : task ? [task.title, '', <><button key="done" type="button" onClick={() => changeTask(task, { done: true })} className={primary}><Icon path={icons.check} />Done</button>{task.due && !task.late && <a key="cal" href={calendarLink(task)} target="_blank" rel="noopener noreferrer" className={quiet}><Icon path={icons.calendar} />Add to calendar</a>}{ad}</>]
+      : [job.silent >= 14 ? `No answer for ${count(job.silent, 'day')}` : 'Wait for their answer', job.silent >= 14 ? 'You can ask them now.' : `${job.appliedLast ? 'You applied' : 'Last sign'} ${job.lastWhen}`, ad]
   return (
-    <section aria-label="What to do now" className={`mt-5 rounded-[16px] p-4 ${job.warning && job.open ? 'bg-red-tint' : 'bg-page'}`}>
+    <section aria-label="What to do now" className={`mt-5 rounded-[16px] p-4 ${job.open ? 'bg-red-tint' : 'bg-page'}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><p className="min-w-0 flex-1 text-[16px] leading-6 font-medium text-balance">{title}</p>{job.due && <Due email={{ deadline: job.due }} />}</div>
       {note && <p className="mt-1 text-[14px] leading-[21px] text-soft">{note}</p>}
       {buttons && <div className="mt-3 flex flex-wrap gap-2">{buttons}</div>}
@@ -46,6 +104,7 @@ function Now({ job }) {
 /* Everything about one job: what to do, how it fits, what the ad says, and the emails behind it. */
 export default function JobDetail({ job, onBack, onProfile, onAd }) {
   const { moveJob, removeJob } = useApp()
+  const [, openDesk] = useDesk()
   const [asking, setAsking] = useState(false)
   const facts = [
     [icons.pin, job.location], [icons.laptop, nameOfType[job.work_type]], [icons.jobs, nameOfType[job.job_type]], [icons.person, job.level], [icons.coin, job.salary],
@@ -81,6 +140,7 @@ export default function JobDetail({ job, onBack, onProfile, onAd }) {
         {!job.warning && <Fit job={job} onProfile={onProfile} onAd={onAd} />}
 
         <div className="mt-6 divide-y divide-line border-y border-line">
+          {job.application?.done && <button type="button" onClick={() => openDesk(job.id)} className="flex min-h-10 w-full items-center gap-2.5 text-left text-[14px] leading-5 text-soft transition-colors hover:text-ink"><Icon path={icons.send} />Your application<Icon path={icons.next} className="ml-auto size-4 text-mute" /></button>}
           {job.description && <Fold name="About the work" icon={icons.text}><p className="text-[14px] leading-6 text-pretty text-soft">{job.description}</p></Fold>}
           <Fold name="Your notes" icon={icons.pen} aside={job.notes ? 'written' : null} open={Boolean(job.notes)}><Notes job={job} /></Fold>
           <Fold name="Emails and steps" icon={icons.mail} aside={job.story.length}><Story story={job.story} /></Fold>

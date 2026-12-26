@@ -24,7 +24,7 @@ export function DisconnectGmail({ onDone }) {
   if (!asking) return <button type="button" disabled={Boolean(step)} onClick={() => setAsking(true)} className={quiet}>Disconnect Gmail</button>
   return (
     <div className="text-[14px] leading-5">
-      <p className="mb-3 text-soft">This deletes your emails and jobs in ARCMAIL. Gmail stays as it is.</p>
+      <p className="mb-3 text-soft">This deletes your emails, jobs and applications in ARCMAIL, and I forget your CV. Gmail and Drive stay as they are.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => { setAsking(false); onDone?.(); disconnect() }} className={primary}>Disconnect</button>
         <button type="button" onClick={() => setAsking(false)} className={quiet}>Cancel</button>

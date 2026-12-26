@@ -56,6 +56,7 @@ export const icons = {
   sliders: 'M4 8h9M18 8h2M4 16h2M11 16h9M15.5 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   bang: 'M12 5.5v8M12 18v.1',
   board: 'M4 5h4.5v14H4zM11 5h4.5v9H11zM18 5h2.5v6H18z',
+  file: 'M6.5 3.5H14l4 4v13H6.5zM14 3.5v4h4M9.5 12.5H15M9.5 16H15',
   save: 'M12 4.5V15M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14',
 }
 
@@ -65,6 +66,19 @@ const tints = ['bg-[#fde3cd] text-[#8a3f05]', 'bg-[#fbdbe8] text-[#94205a]', 'bg
 export function Avatar({ name, className = 'size-9 rounded-[10px] text-[14px]' }) {
   const sum = [...name].reduce((n, c) => n + c.codePointAt(0), 0)
   return <span aria-hidden="true" className={`grid shrink-0 place-items-center font-semibold ${tints[sum % tints.length]} ${className}`}>{name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? '?'}</span>
+}
+
+export function DriveMark({ className = 'size-4' }) {
+  return (
+    <svg viewBox="0 0 87.3 78" className={`shrink-0 ${className}`} aria-hidden="true">
+      <path fill="#0066DA" d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+      <path fill="#00AC47" d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5C.4 49.9 0 51.45 0 53h27.5z" />
+      <path fill="#EA4335" d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" />
+      <path fill="#00832D" d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+      <path fill="#2684FC" d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+      <path fill="#FFBA00" d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+    </svg>
+  )
 }
 
 export function GmailMark({ className = 'size-5' }) {

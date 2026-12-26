@@ -6,7 +6,7 @@ import Choice from '../Choice.jsx'
 import { Nothing, card, heading, quiet } from '../app/parts.jsx'
 import { Icon, icons } from '../ui.jsx'
 
-const pictures = { inbox: icons.mail, jobs: icons.jobs, reply: icons.pen, cv: icons.person, rule: icons.rules, style: icons.pen, ask: icons.chat }
+const pictures = { inbox: icons.mail, jobs: icons.jobs, reply: icons.pen, cv: icons.person, apply: icons.send, rule: icons.rules, style: icons.pen, ask: icons.chat }
 const dayName = (date) => ({ 0: 'Today', '-1': 'Yesterday' })[daysUntil(date)] ?? new Date(date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
 const small = `${quiet} !h-8 shrink-0 !px-3 !text-[13px]`

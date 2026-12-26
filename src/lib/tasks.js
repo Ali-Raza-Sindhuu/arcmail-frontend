@@ -29,12 +29,14 @@ export function makeTasks(emails, jobs) {
     }
   })
   // A job the user has saved waits for their application. Once they have applied, it is done.
-  const toApply = jobs.map((j) => [j, j.history.findLast((h) => h.to === 'applied')]).filter(([j, applied]) => j.status === 'saved' || (applied && !j.open && j.status !== 'passed')).map(([j, applied]) => {
-    const total = 20 + ([50, 35, 20][closeness(j.apply_by && new Date(j.apply_by))] ?? 0)
+  const mine = (j) => j.application?.ready || j.application?.toSend
+  const toApply = jobs.map((j) => [j, j.history.findLast((h) => h.to === 'applied')]).filter(([j, applied]) => j.status === 'saved' || mine(j) || (applied && !j.open && j.status !== 'passed')).map(([j, applied]) => {
+    // One that only waits for a yes is quickly done.
+    const total = (mine(j) ? 40 : 20) + ([50, 35, 20][closeness(j.apply_by && new Date(j.apply_by))] ?? 0)
     return {
-      key: `apply-${j.id}`, kind: 'apply', id: j.id, title: `Apply for ${j.role ? `${j.role} at` : 'a job at'} ${j.company}.`, sender: j.company, subject: j.title, to: `/jobs?job=${j.id}`,
+      key: `apply-${j.id}`, kind: 'apply', id: j.id, title: `${j.application?.ready ? 'Check your application for' : j.application?.toSend ? 'Send your application for' : 'Apply for'} ${j.role ? `${j.role} at` : 'a job at'} ${j.company}.`, sender: j.company, subject: j.title, to: `/jobs?job=${j.id}`,
       icon: 'jobs', look, level: total >= 70 ? 'Critical' : total >= 40 ? 'High' : 'Medium', total, date: new Date(j.history[0]?.at ?? j.updated_at), deadline: j.apply_by,
-      done: j.status !== 'saved', doneAt: applied?.at, reply: null, answered: false, job: j,
+      done: !j.open, doneAt: applied?.at, reply: null, answered: false, job: j,
     }
   })
   return [...fromEmails, ...fromJobs, ...toApply].map((t) => {

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { motion } from 'motion/react'
 import { when } from '../../lib/inbox.js'
 import { gapsIn, tellEvent, tones, wishes } from '../../lib/replies.js'
 import { useApp } from '../../lib/store.jsx'
@@ -7,13 +7,13 @@ import Choice from '../Choice.jsx'
 import { ease } from '../motion.jsx'
 import { clearToasts, notify } from '../Toaster.jsx'
 import { GmailMark, Icon, icons } from '../ui.jsx'
+import Steps from './Steps.jsx'
 import { Fold, primary, quiet } from './parts.jsx'
 
 const chip = 'h-8 shrink-0 rounded-full border border-edge bg-paper px-3 text-[13px] font-medium whitespace-nowrap transition-colors hover:border-ink disabled:pointer-events-none disabled:opacity-40'
 
 /* The way of a reply, as on the overview: I write, the user decides, Gmail sends. The black ring shows where it stands. */
 function Way({ reply, busy }) {
-  const calm = useReducedMotion()
   const { status, history } = reply
   const at = status === 'sent' ? 3 : status === 'approved' || status === 'sending' || (busy && status === 'waiting' && busy === 'approve') ? 2 : 1
   const last = (...kinds) => { const event = history.findLast((h) => kinds.includes(h.did)); return event && when(event.at) }
@@ -23,30 +23,12 @@ function Way({ reply, busy }) {
     { name: status === 'rejected' ? 'You said no' : 'You decide', note: at > 1 ? last('approved') : status === 'rejected' ? last('rejected') : 'your turn', icon: <Icon path={icons.person} /> },
     { name: byHand ? 'You send' : 'Gmail sends', note: at === 3 ? last('sent', 'sent_by_you') : at === 2 ? (byHand ? 'your turn' : 'on its way') : 'after your yes', icon: <GmailMark className="h-3 w-4" /> },
   ]
-  return (
-    <ol aria-label="The way of this reply" className="grid grid-cols-3 text-center text-[13px] leading-[18px]">
-      {stops.map((s, i) => {
-        const here = at === i && status !== 'rejected'
-        return (
-          <li key={s.name} aria-current={here ? 'step' : undefined} className={`relative ${i > at ? 'text-mute' : ''}`}>
-            {i > 0 && (
-              <svg aria-hidden="true" viewBox="0 0 100 4" preserveAspectRatio="none" className="absolute top-[17px] right-[calc(50%+1.5rem)] left-[calc(-50%+1.5rem)] h-1 w-[calc(100%-3rem)] overflow-visible">
-                <path d="M0 2H100" vectorEffect="non-scaling-stroke" strokeWidth="1.5" className={`transition-colors duration-500 ${i <= at ? 'stroke-ink' : 'stroke-edge'}`} />
-              </svg>
-            )}
-            {here && i === 2 && !byHand && !calm && <motion.span aria-hidden="true" className="absolute top-[15px] size-2 rounded-full bg-ink" initial={{ left: '-32%' }} animate={{ left: '32%' }} transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }} />}
-            <span className={`relative mx-auto grid size-9 place-items-center rounded-[11px] border bg-paper transition-shadow duration-500 ${here ? 'border-transparent ring-[1.5px] ring-ink' : i < at ? 'border-ink' : 'border-edge'}`}>{s.icon}</span>
-            <span className="mt-1.5 block">{s.name}</span>
-            {here && <span className="block text-mute first-letter:uppercase">{s.note}</span>}
-          </li>
-        )
-      })}
-    </ol>
-  )
+  return <Steps label="The way of this reply" stops={stops} at={at} flying={!byHand} halted={status === 'rejected'} />
 }
 
 /* What the AI should do differently: a tone, one of the usual wishes, or the user's own words. */
-function Wishes({ tone, busy, onTone, onWish, start }) {
+export function Wishes({ tone, busy, onTone, onWish, start, usual = wishes }) {
+  const id = useId()
   const [own, setOwn] = useState('')
   const ask = (e) => {
     e.preventDefault()
@@ -58,18 +40,18 @@ function Wishes({ tone, busy, onTone, onWish, start }) {
       <legend className="sr-only">How should it sound?</legend>
       <div className="flex flex-wrap items-center gap-2">
         <Choice label="Tone" options={tones} value={tone} onPick={onTone} className="!text-[13px] max-sm:w-full" />
-        {!start && wishes.map(([name, wish]) => <button key={name} type="button" onClick={() => onWish(wish)} className={chip}>{name}</button>)}
+        {!start && usual.map(([name, wish]) => <button key={name} type="button" onClick={() => onWish(wish)} className={chip}>{name}</button>)}
       </div>
       <form onSubmit={start ? (e) => { e.preventDefault(); onWish(own.trim()) } : ask} className="relative">
-        <label htmlFor="wish" className="sr-only">Your own wish</label>
-        <input id="wish" value={own} maxLength={300} onChange={(e) => setOwn(e.target.value)} placeholder={start ? 'What should I say?' : 'Change something'} className="h-11 w-full rounded-full border border-edge bg-paper pr-12 pl-4 text-[14px] outline-none placeholder:text-mute focus:border-ink max-lg:text-base" />
+        <label htmlFor={id} className="sr-only">Your own wish</label>
+        <input id={id} value={own} maxLength={300} onChange={(e) => setOwn(e.target.value)} placeholder={start ? 'What should I say?' : 'Change something'} className="h-11 w-full rounded-full border border-edge bg-paper pr-12 pl-4 text-[14px] outline-none placeholder:text-mute focus:border-ink max-lg:text-base" />
         <button type="submit" aria-label={start ? 'Write the reply' : 'Write it again'} disabled={!start && !own.trim()} className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-ink text-white transition-opacity disabled:opacity-25"><Icon path={icons.send} /></button>
       </form>
     </fieldset>
   )
 }
 
-function Writing() {
+export function Writing() {
   return (
     <div role="status" className="absolute inset-0 flex flex-col gap-3 bg-paper px-5 pt-5">
       <p className="text-[14px] leading-5 font-medium">I am writing</p>

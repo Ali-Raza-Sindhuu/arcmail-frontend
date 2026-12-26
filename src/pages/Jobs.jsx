@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AdSheet from '../components/jobs/AdSheet.jsx'
+import Aside from '../components/jobs/Aside.jsx'
+import CvSheet from '../components/jobs/CvSheet.jsx'
 import { FitBars } from '../components/jobs/Fit.jsx'
 import JobDetail from '../components/jobs/JobDetail.jsx'
 import ProfileSheet from '../components/jobs/ProfileSheet.jsx'
 import { Stations } from '../components/jobs/Way.jsx'
 import { Due, Progress, Search, Split, card, primary, quiet } from '../components/app/parts.jsx'
 import Avatar from '../components/app/Avatar.jsx'
-import { Icon, icons } from '../components/ui.jsx'
+import { DriveMark, Icon, icons } from '../components/ui.jsx'
 import { count } from '../lib/inbox.js'
 import { gaps, sortJobs, stageById } from '../lib/jobs.js'
 import { working } from '../lib/steps.js'
@@ -15,6 +17,9 @@ import { useApp } from '../lib/store.jsx'
 
 /* One job: what it is, and one sign for what matters most now. */
 function Row({ job, active, onClick }) {
+  const { making } = useApp()
+  const { application } = job
+  const sign = making[job.id] && !application ? 'Preparing' : application?.ready ? 'Ready' : application?.toSend ? 'Send it' : null
   return (
     <li>
       <button type="button" aria-current={active} onClick={onClick} className={`flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors ${active ? 'bg-paper shadow-[0_1px_2px_rgb(15_15_15/0.08)]' : 'hover:bg-[#e0e0e0]'}`}>
@@ -23,7 +28,8 @@ function Row({ job, active, onClick }) {
         <span className="flex shrink-0 flex-col items-end gap-1">
           {job.warning ? <span className="inline-flex items-center gap-1 rounded-[8px] bg-red-tint px-2 py-0.5 text-[12px] leading-[18px] font-medium text-red"><Icon path={icons.alert} className="size-3.5" />Fake?</span> : (
             <>
-              {job.open && job.fit ? <span className="flex items-end gap-2" title={job.fit.words}><FitBars fit={job.fit} />{job.score !== null && <span className="text-[14px] leading-4 font-medium tabular-nums">{job.score}%</span>}</span>
+              {sign ? <span className={`inline-flex items-center gap-1 rounded-[8px] bg-ink/[0.09] px-2 py-0.5 text-[12px] leading-[18px] font-medium ${sign === 'Preparing' ? 'animate-pulse' : ''}`}><Icon path={sign === 'Preparing' ? icons.pen : icons.send} className="size-3" />{sign}</span>
+                : job.open && job.fit ? <span className="flex items-end gap-2" title={job.fit.words}><FitBars fit={job.fit} />{job.score !== null && <span className="text-[14px] leading-4 font-medium tabular-nums">{job.score}%</span>}</span>
                 : !job.open && <span className={`rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] font-medium ${job.stage.tone}`}>{job.stage.name}</span>}
               {job.due && <Due email={{ deadline: job.due }} />}
             </>
@@ -75,12 +81,24 @@ function Start({ gmail, step, startJobs, onAd }) {
   )
 }
 
+/* The user's main CV in Google Drive. Until there is one, this is the first thing to do. */
+function CvButton({ onClick }) {
+  const { user: { gmail, drive }, readingCv } = useApp()
+  const missing = gmail && !drive
+  const ended = drive && !drive.active
+  return (
+    <button type="button" onClick={onClick} aria-label={missing ? 'Add your CV' : 'Your CV'} title={drive?.file_name ?? 'Your CV'} className={`${missing ? primary : quiet} !h-9 !px-3.5 !text-[13px]`}>
+      {ended ? <Icon path={icons.alert} className="size-4 text-red" /> : <DriveMark className={`size-3.5 ${readingCv ? 'animate-pulse' : ''}`} />}{missing ? 'Add CV' : 'CV'}
+    </button>
+  )
+}
+
 export default function Jobs() {
   const { user, jobs, profile, step, startJobs } = useApp()
   const { gmail } = user
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
-  // The open sheet: "profile", "new", or the job an ad belongs to.
+  // The open sheet: "profile", "cv", "new", or the job an ad belongs to.
   const [sheet, setSheet] = useState(null)
   useEffect(() => { document.title = 'Jobs | ARCMAIL' }, [])
 
@@ -90,7 +108,8 @@ export default function Jobs() {
   const sheets = (
     <>
       {sheet === 'profile' && <ProfileSheet onClose={() => setSheet(null)} />}
-      {sheet && sheet !== 'profile' && <AdSheet job={sheet === 'new' ? null : sheet} onClose={() => setSheet(null)} onRead={(id) => { setSheet(null); set({ job: String(id), show: null }) }} />}
+      {sheet === 'cv' && <CvSheet onClose={() => setSheet(null)} />}
+      {sheet && sheet !== 'profile' && sheet !== 'cv' && <AdSheet job={sheet === 'new' ? null : sheet} onClose={() => setSheet(null)} onRead={(id) => { setSheet(null); set({ job: String(id), show: null }) }} />}
     </>
   )
   if (!jobs.length) return <><Start gmail={gmail} step={step} startJobs={startJobs} onAd={() => setSheet('new')} />{sheets}</>
@@ -113,7 +132,8 @@ export default function Jobs() {
           <header className="shrink-0 px-4 pt-5 pb-2 lg:px-5">
             <div className="flex items-center gap-2">
               <h1 className="mr-auto text-[20px] leading-7 font-normal tracking-[-0.03em]">Jobs</h1>
-              <button type="button" onClick={() => setSheet('profile')} className={`${profile ? quiet : primary} !h-9 !px-3.5 !text-[13px]`}><Icon path={icons.person} />{profile ? 'Profile' : 'Add profile'}</button>
+              <CvButton onClick={() => setSheet('cv')} />
+              <button type="button" onClick={() => setSheet('profile')} className={`${profile || gmail ? quiet : primary} !h-9 !px-3.5 !text-[13px]`}><Icon path={icons.person} />Profile</button>
               <button type="button" onClick={() => setSheet('new')} aria-label="Add a job" title="Paste a job ad" className="grid size-9 shrink-0 place-items-center rounded-full border border-edge bg-paper transition-colors hover:border-ink"><Icon path={icons.plus} /></button>
             </div>
             {step && <p role="status" className="mt-1 text-[14px] leading-5 text-mute">{working(step, gmail)}</p>}
@@ -125,7 +145,7 @@ export default function Jobs() {
           <div key={stage ?? 'all'} className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-32 max-lg:[@media(max-height:480px)]:overflow-visible lg:px-3 lg:pb-6">
             {parts.map((part) => (
               <section key={part.id} aria-label={part.name} className="mb-3">
-                <h2 className="sticky top-0 z-10 bg-page px-3 pt-2.5 pb-1.5 text-[13px] leading-[18px] text-mute lg:bg-[#ebebeb]">{part.name}</h2>
+                <h2 className={`sticky top-0 z-10 flex items-center gap-2 bg-page px-3 pt-2.5 pb-1.5 text-[13px] leading-[18px] lg:bg-[#ebebeb] ${part.id === 'ready' ? 'font-medium' : 'text-mute'}`}>{part.name}{part.id === 'ready' && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ink px-1 text-[11px] leading-none text-white tabular-nums">{part.jobs.length}</span>}</h2>
                 <ul className="space-y-0.5">{part.jobs.map((j) => <Row key={j.id} job={j} active={current?.id === j.id} onClick={() => show(j.id)} />)}</ul>
               </section>
             ))}
@@ -135,6 +155,7 @@ export default function Jobs() {
               <div className="mt-5 flex flex-wrap items-center gap-2">
                 {gmail?.active && <button type="button" disabled={Boolean(step)} onClick={() => startJobs()} className={`${quiet} !h-9 !text-[13px]`}><Icon path={icons.refresh} />Check mail</button>}
                 {gmail?.active && <button type="button" disabled={Boolean(step)} onClick={() => startJobs(true)} title="Reads up to 24 older job emails" className={`${quiet} !h-9 !text-[13px]`}>Older emails</button>}
+                <Aside />
                 {over.map(([id, n]) => <button key={id} type="button" aria-pressed={stage === id} onClick={() => set({ show: stage === id ? null : id, job: null }, { replace: true })} className="h-9 px-2 text-[13px] font-medium text-mute underline-offset-4 transition-colors hover:text-ink hover:underline">{stage === id ? 'Show all jobs' : `${n} ${id === 'passed' ? 'not for you' : 'closed'}`}</button>)}
               </div>
             </div>

@@ -1,16 +1,28 @@
-import { Suspense, useEffect, useLayoutEffect } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
-import { answers } from '../lib/google.js'
+import { answers, cvAnswers } from '../lib/google.js'
 import { AppProvider, useApp } from '../lib/store.jsx'
 import { notify } from './Toaster.jsx'
 import Menu from './app/Menu.jsx'
 import Safety from './app/Safety.jsx'
 import Side, { useSide } from './app/Side.jsx'
 import { primary } from './app/parts.jsx'
+import { useDesk } from './jobs/useDesk.js'
 import { LogoTile } from './ui.jsx'
 
+const ApplyDesk = lazy(() => import('./jobs/ApplyDesk.jsx'))
+
+/* The application the address asks for, above whatever page is open. */
+function Desk() {
+  const { jobs } = useApp()
+  const [id, go] = useDesk()
+  const job = jobs.find((j) => j.id === id)
+  const next = jobs.find((j) => j.id !== id && (j.application?.ready || j.application?.toSend))
+  return job && <Suspense><ApplyDesk key={id} job={job} next={next} onNext={() => go(next.id)} onClose={() => go(null)} /></Suspense>
+}
+
 function Frame() {
-  const { user, problem, load } = useApp()
+  const { user, problem, load, readCv } = useApp()
   const side = useSide()
   const { pathname } = useLocation()
   // The dashboard has its own colors, see index.css. The mark goes away with the dashboard.
@@ -20,11 +32,15 @@ function Frame() {
   }, [])
   const [params, setParams] = useSearchParams()
   // Google sends the user back with a word in the address. It is said once, then it leaves the address.
-  const answer = user && answers[params.get('gmail') ?? params.get('google')]
+  const answer = user && (answers[params.get('gmail') ?? params.get('google')] ?? cvAnswers[params.get('cv')])
   useEffect(() => {
     if (!answer) return
     notify(answer)
-    setParams({}, { replace: true })
+    // Whoever has left an application open to give the permission finds it open again.
+    const desk = params.has('gmail') && sessionStorage.getItem('arcmail-desk')
+    sessionStorage.removeItem('arcmail-desk')
+    setParams(desk ? { job: desk, apply: desk } : {}, { replace: true })
+    if (answer === cvAnswers.picked) readCv()
   }, [answer, setParams])
   if (!user) {
     return (
@@ -40,6 +56,7 @@ function Frame() {
       <Menu />
       <Safety at={pathname}><Suspense fallback={<main className="flex-1" />}><Outlet /></Suspense></Safety>
       <Side side={side} />
+      <Desk />
     </div>
   )
 }

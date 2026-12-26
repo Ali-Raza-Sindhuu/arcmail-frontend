@@ -4,7 +4,7 @@ import { tellRun } from './steps.js'
 /* The steps of all agents in plain words, in the order of the picture. Steps without a name only hand things on. */
 const names = {
   read: 'Get the emails', guard: 'Look for tricks', plan: 'Make your categories', understand: 'Read and sort', second: 'Second opinion', check: 'Check the answers', settle: 'Decide in doubt', grow: 'Look for a new category', rules: 'Follow your rules',
-  jobs_find: 'Find job emails', jobs_open: 'Open the whole text', jobs_read: 'Read the jobs', jobs_ad: 'Read the job ad', jobs_match: 'Compare with your profile',
+  jobs_find: 'Find job emails', jobs_open: 'Open the whole text', jobs_guard: 'Look for tricks and damage', jobs_read: 'Read the jobs', jobs_ad: 'Read the job ad', jobs_match: 'Compare with your profile', jobs_pick: 'Choose jobs to apply for', jobs_apply: 'Prepare applications',
   draft: 'Write replies', brief: 'Write the briefing', cv_read: 'Read your CV',
   rule_read: 'Understand your rule', style: 'Learn how you write', ask: 'Answer your question',
 }
@@ -14,6 +14,8 @@ const all = (steps, key) => sum(steps.map((s) => s[key] ?? 0))
 const results = {
   read: (steps) => count(all(steps, 'emails'), 'email'),
   guard: (steps) => `${all(steps, 'found') ? `${count(all(steps, 'found'), 'trick')} in ` : 'No trick in '}${count(all(steps, 'emails'), 'email')}${steps.some((s) => s.by_model === false) ? ', simple check only' : ''}`,
+  jobs_guard: (steps, run) => `${[all(steps, 'found') && count(all(steps, 'found'), 'trick'), run.result.aside && `${run.result.aside} set aside`].filter(Boolean).join(', ') || 'All fine'}${steps.some((s) => s.by_model === false) ? ', simple check only' : ''}`,
+  jobs_apply: (steps, run) => (run.kind === 'apply' ? '' : count(run.result.applications ?? 0, 'application')),
   plan: (steps) => (all(steps, 'made') ? count(all(steps, 'made'), 'category', 'categories') : 'Yours stay'),
   grow: (steps) => (all(steps, 'made') ? count(all(steps, 'made'), 'new category', 'new categories') : 'None needed'),
   understand: (steps, run) => `${count(run.result.read ?? 0, 'email')}, ${count(run.result.tasks ?? 0, 'task')}`,
@@ -26,14 +28,14 @@ const results = {
   draft: (steps, run) => (run.kind === 'reply' ? '' : count(steps.length, 'reply', 'replies')),
 }
 // A quick step that only counts if it has something to say.
-const quietly = { settle: 'emails', grow: 'emails', rules: 'emails', brief: null }
+const quietly = { settle: 'emails', grow: 'emails', rules: 'emails', brief: null, jobs_pick: 'jobs' }
 
 /* The rows of the picture: every step with its times, and inside them the questions to a model. */
 export function lanesOf(run) {
   const of = (name) => run.steps.filter((s) => s.name === name)
   return Object.keys(names).filter((name) => of(name).some((s) => s.calls.length || s.ms > 300 || s.failed || !(name in quietly) || s[quietly[name]])).map((name) => {
     const steps = of(name)
-    return { id: name, name: run.kind === 'reply' ? 'Write the reply' : names[name], result: results[name]?.(steps, run, of) ?? '', steps: [...steps].sort((a, b) => a.at - b.at), failed: steps.some((s) => s.failed) }
+    return { id: name, name: run.kind === 'reply' ? 'Write the reply' : run.kind === 'apply' ? 'Work on your application' : names[name], result: results[name]?.(steps, run, of) ?? '', steps: [...steps].sort((a, b) => a.at - b.at), failed: steps.some((s) => s.failed) }
   })
 }
 export const stepName = (name) => names[name] ?? name
@@ -62,6 +64,7 @@ export function describeRun(run, replies) {
     : run.kind === 'rule' ? (run.result.tried ? `I tried a rule on ${count(run.result.tried, 'email')}.` : 'I made a rule of your words.')
     : run.kind === 'ask' ? `I answered a question${run.result.looked ? ` and looked something up ${run.result.looked === 1 ? 'once' : `${run.result.looked} times`}` : ''}.`
     : run.kind === 'style' ? 'I learned how you write.'
+    : run.kind === 'apply' ? 'I worked on one of your applications.'
     : run.kind === 'cv' ? `I read your CV${run.result.skills ? ` and found ${count(run.result.skills, 'skill')}` : ''}.` : tellRun(run)
   return {
     ...run, trouble,
@@ -75,7 +78,7 @@ export function describeRun(run, replies) {
 }
 
 /* What each model is asked to do. */
-export const duties = { read: ['makes your categories', 'reads your emails', 'writes replies', 'decides in doubt'], second: ['gives the second opinion'], guard: ['looks for tricks'], jobs: ['reads jobs'], rules: ['checks your rules'], chat: ['answers your questions'], spare: ['steps in when another one cannot answer'] }
+export const duties = { read: ['makes your categories', 'reads your emails', 'writes replies', 'decides in doubt'], second: ['gives the second opinion'], guard: ['looks for tricks'], jobs: ['reads jobs', 'writes applications'], rules: ['checks your rules'], chat: ['answers your questions'], spare: ['steps in when another one cannot answer'] }
 
 const DAY = 864e5
 /* The models with what they did in the last seven days, and what the free plan had left when they were asked last. */

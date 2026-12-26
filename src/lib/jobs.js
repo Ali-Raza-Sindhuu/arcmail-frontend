@@ -1,3 +1,4 @@
+import { describeApplication } from './apply.js'
 import { count, dayOf, daysUntil, dueWhen } from './inbox.js'
 
 /* The way of a job, in order. The last two stand beside the way. */
@@ -46,7 +47,7 @@ function fitOf({ needs, score, outdated }) {
 /* What has happened with a job: its emails and what the user did, the newest first. */
 function storyOf(job) {
   const did = { pasted: 'You pasted the job ad', saved: 'You saved it', applied: 'You applied', rejected: 'You closed it', passed: 'You did not want it', found: 'You put it back' }
-  const mine = job.history.map((h) => ({ key: h.at + h.did, at: new Date(h.at), text: did[h.to ?? h.did] ?? `You moved it to ${stageById[h.to].name}` }))
+  const mine = job.history.map((h) => ({ key: h.at + h.did, at: new Date(h.at), text: h.did === 'sent' ? `You applied. It went to ${h.address} with "${h.cv}"` : did[h.to ?? h.did] ?? `You moved it to ${stageById[h.to].name}` }))
   const emails = job.emails.map((e) => ({ key: e.id, at: new Date(e.received_at), email: e }))
   return [...mine, ...emails].sort((a, b) => b.at - a.at)
 }
@@ -59,12 +60,14 @@ export function describeJob(job) {
   // The last thing that happened: an email from them, or the application of the user.
   const appliedLast = Boolean(job.applied_at) && new Date(job.applied_at) > new Date(job.updated_at)
   const last = appliedLast ? job.applied_at : job.updated_at
+  const open = status === 'found' || status === 'saved'
   return {
     ...job,
     title: job.role || 'Job title not named',
     stage: stageById[status],
     // One the user can still apply for, one they have applied for, or one that is over.
-    open: status === 'found' || status === 'saved',
+    open,
+    application: describeApplication(job, open),
     over: status === 'rejected' || status === 'passed',
     level: levelName[job.level],
     appliedWhen: job.applied_at && ago(job.applied_at),
@@ -91,13 +94,17 @@ const byFit = (a, b) => Boolean(a.warning) - Boolean(b.warning) || (b.score ?? -
 const turn = (job) => (job.due ? new Date(job.due) : job.next_step && !job.step_done_at && !job.late ? 8e15 : 9e15)
 const byTurn = (a, b) => turn(a) - turn(b) || byNews(a, b)
 
+// The agent has done its part, and the user decides.
+const yours = (job) => Boolean(job.application?.ready || job.application?.toSend)
+
 /* The list, in the order in which it helps: what is going on first, then the open jobs that fit best. */
 export function sortJobs(jobs, stage, query) {
   const wanted = query.trim().toLowerCase()
   const found = jobs.filter((j) => (stage ? j.status === stage : !j.over) && (!wanted || `${j.company} ${j.role} ${j.location ?? ''} ${j.needs.map((n) => n.need).join(' ')}`.toLowerCase().includes(wanted)))
   return [
+    { id: 'ready', name: 'Waits for your yes', jobs: found.filter((j) => j.open && yours(j)).sort(byFit) },
     { id: 'mine', name: 'Your applications', jobs: found.filter((j) => !j.open && !j.over).sort(byTurn) },
-    { id: 'open', name: 'Open jobs', jobs: found.filter((j) => j.open).sort(byFit) },
+    { id: 'open', name: 'Open jobs', jobs: found.filter((j) => j.open && !yours(j)).sort(byFit) },
     { id: 'over', name: stageById[stage]?.name, jobs: found.filter((j) => j.over).sort(byNews) },
   ].filter((part) => part.jobs.length)
 }
