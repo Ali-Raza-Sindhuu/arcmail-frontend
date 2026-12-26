@@ -75,7 +75,7 @@ export function describeRun(run, replies) {
 }
 
 /* What each model is asked to do. */
-export const duties = { read: ['makes your categories', 'reads your emails', 'writes replies', 'decides in doubt'], second: ['gives the second opinion'], guard: ['looks for tricks'], jobs: ['reads jobs'], rules: ['checks your rules'], chat: ['answers your questions'], spare: ['steps in when another one is used up'] }
+export const duties = { read: ['makes your categories', 'reads your emails', 'writes replies', 'decides in doubt'], second: ['gives the second opinion'], guard: ['looks for tricks'], jobs: ['reads jobs'], rules: ['checks your rules'], chat: ['answers your questions'], spare: ['steps in when another one cannot answer'] }
 
 const DAY = 864e5
 /* The models with what they did in the last seven days, and what the free plan had left when they were asked last. */

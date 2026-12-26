@@ -20,7 +20,7 @@ export function Start() {
         <div role="status" className="min-w-0 flex-1 basis-60">
           <h2 className={heading}>{busy ? working(step, gmail) : read ? `${count(waiting, 'email')} not read yet` : `Read ${count(emails.length, gmail ? 'email' : 'sample email')}`}</h2>
           {busy ? <p className="mt-0.5 text-[13px] leading-[18px] text-mute">Takes 1 to 3 minutes. Keep this page open.</p>
-            : !read && gmail && <p className="mt-0.5 max-w-[64ch] text-[13px] leading-[19px] text-pretty text-mute">Groq, the AI service, gets the sender, subject and first lines. If an email needs a reply, it gets the whole text. Nothing is changed or sent.</p>}
+            : !read && gmail && <p className="mt-0.5 max-w-[64ch] text-[13px] leading-[19px] text-pretty text-mute">OpenAI or Groq, the AI services, get the sender, subject and first lines. If an email needs a reply, they get the whole text. Nothing is changed or sent.</p>}
         </div>
         {!busy && <button type="button" disabled={Boolean(step)} onClick={() => startAgent()} className={primary}><Icon path={icons.spark} />{read ? 'Read them' : 'Start'}</button>}
       </div>

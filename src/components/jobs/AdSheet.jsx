@@ -27,7 +27,7 @@ export default function AdSheet({ job, onClose, onRead }) {
         <label className="mt-4 flex min-h-0 flex-1 flex-col font-medium">Text of the ad
           <textarea required data-first maxLength={20000} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder="We are looking for a Frontend Engineer. You will build" className={`mt-1.5 min-h-40 flex-1 resize-none py-3 leading-6 font-normal disabled:text-mute ${field}`} />
         </label>
-        <p className="mt-3 text-[13px] leading-[18px] text-mute">The text goes to Groq, the AI service. ARCMAIL keeps the facts, not the text.</p>
+        <p className="mt-3 text-[13px] leading-[18px] text-mute">The text goes to OpenAI or Groq, the AI services. ARCMAIL keeps the facts, not the text.</p>
       </form>
     </Sheet>
   )

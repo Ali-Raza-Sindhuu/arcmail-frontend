@@ -63,7 +63,7 @@ function Start({ gmail, step, startJobs, onAd }) {
         <Progress step={step} label="Job emails read" />
         {!step && (
           <>
-            {gmail && <p className="mt-2 text-[13px] leading-[19px] text-mute">The text of your job emails goes to Groq, the AI service. ARCMAIL saves only the facts.</p>}
+            {gmail && <p className="mt-2 text-[13px] leading-[19px] text-mute">The text of your job emails goes to OpenAI or Groq, the AI services. ARCMAIL saves only the facts.</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               {gmail?.active === false ? <a href="/api/gmail/connect" className={primary}>Connect Gmail again</a> : <button type="button" onClick={() => startJobs(true)} className={primary}>Find my jobs</button>}
               <button type="button" onClick={onAd} className={quiet}><Icon path={icons.copy} />Paste a job ad</button>

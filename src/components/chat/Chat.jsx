@@ -98,7 +98,7 @@ export default function Chat() {
           />
           <button type="submit" aria-label="Ask" disabled={!text.trim() || busy} className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-white transition-opacity disabled:opacity-30"><Icon path={icons.send} /></button>
         </div>
-        <p className="mt-2 text-center text-[12px] leading-4 text-mute">Groq (AI) reads your question and the emails it needs. Deleted after 7 days.</p>
+        <p className="mt-2 text-center text-[12px] leading-4 text-mute">OpenAI or Groq (AI) reads your question and the emails it needs. Deleted after 7 days.</p>
       </form>
     </section>
   )

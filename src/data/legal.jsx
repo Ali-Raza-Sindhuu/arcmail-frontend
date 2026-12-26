@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 /* The Privacy Policy and the Terms of Service. Every part has a short answer from ARCMAIL and the full text.
    They describe what the code really does. When the agent, the database or a service changes, change them too, with the date. */
-export const updated = '25 December 2026'
+export const updated = '26 December 2026'
 // The address people can write to. Until it is set, the pages say that it is still missing.
 export const contact = ''
 
@@ -74,7 +74,7 @@ const privacy = {
       short: 'A few lines of each email, so it can tell what is important. For job emails, replies and the chat it also gets the text.',
       text: (
         <>
-          <p>The AI runs at Groq, a company in the United States. Several AI models work there: one looks for tricks, two sort your emails, and one decides when the two disagree. ARCMAIL sends them only this:</p>
+          <p>The AI runs at OpenAI, a company in the United States. If OpenAI does not answer, Groq steps in, another company in the United States. The AI looks for tricks first. Then two AI models sort your emails, and one decides when the two disagree. ARCMAIL sends them only this:</p>
           <Rows rows={[
             ['Every email', 'The sender, the date, the subject and up to 600 characters of the preview. Also your categories, and the last emails you moved to another one, so that it learns from you.'],
             ['Your categories', 'To make them, the AI gets the senders and subjects of your emails.'],
@@ -85,6 +85,7 @@ const privacy = {
             ['Chat', 'Your questions, the earlier answers, and the emails, tasks and jobs needed for the answer.'],
           ]} />
           <p>The AI answers with a category, a summary, a to-do, a date or a reply. It only sorts and suggests. It makes no decision about you.</p>
+          <p>OpenAI can keep these lines for up to 30 days to look for misuse, or longer if the law demands it. It does not train AI models with them unless we agree, and we do not agree. <Out to="https://developers.openai.com/api/docs/guides/your-data">How OpenAI handles data</Out></p>
           <p>Groq does not keep these lines by default. To look into a fault or misuse, it can keep them for up to 30 days. Its terms do not allow it to train AI models with them unless we agree, and we do not agree. <Out to="https://console.groq.com/docs/your-data">How Groq handles data</Out></p>
         </>
       ),
@@ -109,13 +110,14 @@ const privacy = {
     {
       id: 'services',
       name: 'Who else handles your data',
-      short: 'Four companies help me run. Nobody else gets your data.',
+      short: 'Five companies help me run. Nobody else gets your data.',
       text: (
         <>
           <p>We do not sell or rent your data. These companies handle it only to run ARCMAIL:</p>
           <Rows rows={[
             ['Google', 'Signs you in, lets ARCMAIL read your Gmail, and sends the replies you approve. Your emails are already there.'],
-            ['Groq', 'Runs the AI and gets what is described above. United States.'],
+            ['OpenAI', 'Runs the AI and gets what is described above. United States.'],
+            ['Groq', 'Runs the AI when OpenAI does not answer, and then gets the same. United States.'],
             ['Vercel', 'Hosts the website and the server, so every request passes through it. The server is in the United States.'],
             ['Neon', 'Stores the database with your account, the saved lines of your emails and your jobs. United States.'],
           ]} />
@@ -335,7 +337,7 @@ const terms = {
       text: (
         <>
           <p>ARCMAIL is free and in testing. We provide it "as is" and "as available". We do not promise that it always works, that it finds every important email, or that its results are right.</p>
-          <p>As far as the law allows, we are not responsible for damage that comes from a missed date, a wrong summary, a reply you sent, lost data, or a fault at Google, Groq, Vercel or Neon.</p>
+          <p>As far as the law allows, we are not responsible for damage that comes from a missed date, a wrong summary, a reply you sent, lost data, or a fault at Google, OpenAI, Groq, Vercel or Neon.</p>
           <p>This does not limit anything that the law does not let us limit, for example harm to people, or harm done on purpose or through gross carelessness. Your rights as a consumer stay as they are.</p>
         </>
       ),

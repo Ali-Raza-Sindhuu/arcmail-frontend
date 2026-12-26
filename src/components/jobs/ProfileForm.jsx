@@ -109,7 +109,7 @@ function Cv({ filled, onRead }) {
       ) : (
         <>
           <p className="font-medium">Do you have a CV?</p>
-          <p className="mt-0.5 text-[13px] leading-[19px] text-pretty text-soft">I fill in this form for you. The text goes to Groq, the AI service, one time. ARCMAIL does not save your CV, and I leave out your address, phone and birthday.</p>
+          <p className="mt-0.5 text-[13px] leading-[19px] text-pretty text-soft">I fill in this form for you. The text goes to OpenAI or Groq, the AI services, one time. ARCMAIL does not save your CV, and I leave out your address, phone and birthday.</p>
           {text === null ? (
             <div className="mt-3.5 flex flex-wrap gap-2">
               <button type="button" onClick={() => file.current.click()} className={`${quiet} !h-9 !text-[13px]`}><Icon path={icons.folder} />Choose a PDF</button>
