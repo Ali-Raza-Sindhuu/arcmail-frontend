@@ -4,6 +4,7 @@ import { clearToasts, notify } from '../components/Toaster.jsx'
 import { api, runAgent } from './api.js'
 import { makeShelf } from './categories.js'
 import { count, describe, listed } from './inbox.js'
+import { describeFind } from './finds.js'
 import { describeJob, nameOf, stageById } from './jobs.js'
 import { newsOf, tell } from './notices.js'
 import { describeReply } from './replies.js'
@@ -15,6 +16,7 @@ export const useApp = () => useContext(App)
 export const EVERY = 5 * 60_000
 const AFTER_ERROR = 30 * 60_000
 const empty = { user: null, emails: [], categories: [], jobs: [], profile: null, replies: [], agent: { briefing: null, runs: [] } }
+const dayName = (text) => (text ? new Date(text).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'later')
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 /* Everything the signed-in pages share: the data, the running agent, and every change. */
@@ -31,6 +33,12 @@ export function AppProvider({ children }) {
   const [writing, setWriting] = useState({})
   // What happens to applications right now, by job: { 3: 'cv' }.
   const [making, setMaking] = useState({})
+  // The open jobs from the boards, or null before somebody has looked at them.
+  const [found, setFound] = useState(null)
+  // What was on each board while the agent goes through them: [{ company, all, yes, ask }].
+  const [looked, setLooked] = useState([])
+  // What the assistant writes right now: { "3 letter": true }.
+  const [composing, setComposing] = useState({})
   // The agent reads the main CV in Google Drive.
   const [readingCv, setReadingCv] = useState(false)
   // When the last automatic check ended, and if it worked.
@@ -51,6 +59,9 @@ export function AppProvider({ children }) {
     setData(fresh)
     return fresh
   }, [])
+
+  /* Something is saved, and other lists may have changed with it. If they cannot be read now, the change is still saved. */
+  const readAgain = (...names) => Promise.all(names.map((name) => api(`/${name}`).then((list) => put({ [name]: list }), () => {})))
 
   const load = useCallback(async () => {
     setProblem('')
@@ -82,7 +93,7 @@ export function AppProvider({ children }) {
       // An email in the inbox and the same one behind a job are one task. The server changed both.
       const twins = data.jobs.some((j) => j.emails.some((e) => e.email_id && before.id === (list === 'jobs' ? j.id : e.email_id)))
       const other = list === 'jobs' ? 'emails' : 'jobs'
-      if (twins && !patch.category_id && !patch.status && patch.notes === undefined) put({ [other]: await api(`/${other}`) })
+      if (twins && !patch.category_id && !patch.status && patch.notes === undefined) await readAgain(other)
       return saved
     } catch (error) {
       swap(before)
@@ -111,6 +122,7 @@ export function AppProvider({ children }) {
   /* `patch` is { done }, { deadline } or { category_id }. */
   const change = async (id, patch) => {
     const before = data.emails.find((e) => e.id === id)
+    if (!before) return
     const { done, category_id, deadline } = patch
     const reading = category_id ? { category_id, by_user: true } : deadline !== undefined ? { deadline, deadline_by_user: true } : {}
     const next = { ...before, done: done ?? before.done, reading: before.reading && { ...before.reading, ...reading } }
@@ -126,6 +138,7 @@ export function AppProvider({ children }) {
   /* The same for a task, which may also be the next step of a job, or a job to apply for. */
   const changeTask = async (task, patch) => {
     if (task.kind === 'email') return change(task.id, patch)
+    if (task.kind === 'again') return patch.done ? askedAgain(task.id) : patch.deadline && remindLater(task.id, (new Date(patch.deadline) - Date.now()) / 864e5)
     if (task.kind === 'apply') return 'done' in patch ? moveJob(task.id, patch.done ? 'applied' : 'saved') : setApplyBy(task.id, patch.deadline)
     const before = data.jobs.find((j) => j.id === task.id)
     const body = 'done' in patch ? { step_done: patch.done } : patch
@@ -138,7 +151,8 @@ export function AppProvider({ children }) {
     const before = data.jobs.find((j) => j.id === id)
     const saved = await save('jobs', before, { ...before, status }, { status })
     if (!saved) return
-    const [title, message] = { saved: ['Saved', 'It is in your tasks now, so you do not forget to apply.'], applied: ['Good luck', 'I move it on when they write to you.'], passed: ['Taken off your list', nameOf(before)] }[status] ?? [`Moved to ${stageById[status].name}`, nameOf(before)]
+    if (found) setFound((now) => ({ ...now, posts: now.posts.map((p) => (p.job_id === id ? { ...p, hidden: status === 'passed' } : p)) }))
+    const [title, message] = { saved: ['Saved', 'It is in your tasks now, so you do not forget to apply.'], applied: ['Good luck', 'When they write to you, I ask if it should move on.'], passed: ['Taken off your list', nameOf(before)] }[status] ?? [`Moved to ${stageById[status].name}`, nameOf(before)]
     saidWithUndo(title, message, () => save('jobs', saved, before, { status: before.status }))
   }
   const setApplyBy = async (id, apply_by) => {
@@ -146,16 +160,36 @@ export function AppProvider({ children }) {
     const saved = await save('jobs', before, { ...before, apply_by }, { apply_by })
     if (saved) saidWithUndo(apply_by ? 'New date saved' : 'Date removed', nameOf(before), () => save('jobs', saved, before, { apply_by: before.apply_by }))
   }
+  /* An email says that a job has moved on. The user says yes, or that it stays. */
+  const answerNews = async (id, yes) => {
+    const before = data.jobs.find((j) => j.id === id)
+    const { to } = before.suggestion
+    const saved = await save('jobs', before, { ...before, suggestion: null, ...(yes ? { status: to } : {}) }, yes ? { status: to } : { stay: true })
+    if (saved && yes) saidWithUndo(`Moved to ${stageById[to].name}`, nameOf(before), () => save('jobs', saved, before, { status: before.status }))
+    else if (saved) notify({ title: `Stays in ${stageById[saved.status].name}`, message: nameOf(before) })
+  }
+  /* The user has asked the company again. */
+  const askedAgain = async (id) => {
+    const before = data.jobs.find((j) => j.id === id)
+    const saved = await save('jobs', before, before, { followed: true })
+    if (saved) saidWithUndo('Noted', `I remind you again ${dayName(saved.follow_up?.due)} if they stay silent.`, () => save('jobs', saved, before, { followed: false }))
+  }
+  const remindLater = async (id, days) => {
+    const before = data.jobs.find((j) => j.id === id)
+    const saved = await save('jobs', before, before, { follow_at: new Date(Date.now() + days * 864e5).toISOString() })
+    if (saved) saidWithUndo('I remind you later', `${nameOf(before)}, ${dayName(saved.follow_up?.due)}`, () => save('jobs', saved, before, { follow_at: null }))
+  }
   // Notes are saved while the user types, so this says nothing.
   const noteJob = async (id, notes) => {
     const before = data.jobs.find((j) => j.id === id)
-    if (before) await save('jobs', before, { ...before, notes }, { notes })
+    return before && save('jobs', before, { ...before, notes }, { notes })
   }
   const removeJob = async (id) => {
     const job = data.jobs.find((j) => j.id === id)
     try {
       await api(`/jobs/${id}`, { method: 'DELETE' })
       setData((now) => ({ ...now, jobs: now.jobs.filter((j) => j.id !== id) }))
+      setFound((now) => now && { ...now, posts: now.posts.map((p) => (p.job_id === id ? { ...p, job_id: null, hidden: false } : p)) })
       notify({ variant: 'success', title: 'Removed from your list', message: nameOf(job) })
     } catch (error) {
       fail(error, { title: 'The job was not removed' })
@@ -202,7 +236,7 @@ export function AppProvider({ children }) {
     try {
       const saved = await api(`/replies/${reply.id}/decision`, { method: 'POST', body: { do: what, text } })
       putReply(saved)
-      if (what === 'approve' && !byHand) put({ emails: await api('/emails') })
+      if (what === 'approve' && !byHand) await readAgain('emails')
       if (what === 'reject') notify({ title: 'Thrown away', message: `The reply to ${reply.to_name}`, action: { label: 'Undo', onClick: () => decide({ ...reply, status: 'rejected' }, 'reopen') } })
       else if (saved.status === 'sent') notify({ variant: 'success', title: `Sent to ${reply.to_name}`, message: 'From your Gmail. The task is done.' })
       // The reason stands beside the reply. This is for people who have already gone to another page.
@@ -261,7 +295,7 @@ export function AppProvider({ children }) {
     const job = await workOn(id, what, '/decision', { method: 'POST', body: { do: what, text } }, what === 'approve' ? 'It was not sent' : 'That did not work')
     if (!job) return
     // The email that told about the job is done, too.
-    if (what === 'approve' || what === 'sent') put({ emails: await api('/emails').catch(() => data.emails) })
+    if (what === 'approve' || what === 'sent') await readAgain('emails')
     if (deskOpen()) return job
     if (what === 'reject') notify({ title: 'Thrown away', message: `The application for ${nameOf(job)}`, action: { label: 'Undo', onClick: () => decideApplication(id, 'reopen') } })
     else if (job.application.status === 'sent') notify({ variant: 'success', title: 'Your application is on its way', message: nameOf(job) })
@@ -271,6 +305,105 @@ export function AppProvider({ children }) {
   const setApplyTo = async (id, apply_to) => {
     const before = data.jobs.find((j) => j.id === id)
     return save('jobs', before, { ...before, apply_to }, { apply_to })
+  }
+
+  /* --- open jobs from the boards --- */
+
+  const finds = useMemo(() => found && { ...found, posts: found.posts.map(describeFind) }, [found])
+  const loadFinds = useCallback(async () => {
+    try {
+      const all = await api('/finds')
+      setFound(all)
+      return all
+    } catch (error) {
+      fail(error, { title: 'I could not get the open jobs' })
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  /* Reads the companies' boards. Quietly means: by itself, because the last time was long ago. */
+  const lookForJobs = async (quietly = false) => {
+    setLooked([])
+    const had = new Set(found?.posts.map((p) => p.id))
+    const done = await agent((onStep) => runAgent('/finds/look', { auto: quietly }, (s) => {
+      if (s.company) setLooked((all) => [...all, s])
+      onStep(s)
+    }), { quietly, first: { step: 'look_read' } })
+    const now = await loadFinds()
+    setLooked([])
+    if (!now || !done.jobs || quietly) return
+    const open = now.posts.filter((p) => p.reach.verdict === 'yes')
+    const fresh = open.filter((p) => !had.has(p.id)).length
+    notify(had.size && !fresh ? { title: 'Nothing new', message: `${count(open.length, 'job')} you can apply for.` } : { variant: 'success', title: had.size ? `${count(fresh, 'new job')} for you` : `${count(open.length, 'job')} you can apply for`, message: `From ${count(now.boards.length, 'company', 'companies')}, each with its proof.` })
+  }
+  /* Puts an open job on the user's own list. `status` is "saved", "applied" or "passed". */
+  const keepFind = async (find, status = 'saved') => {
+    const mark = (job_id, hidden) => setFound((now) => now && { ...now, posts: now.posts.map((p) => (p.id === find.id ? { ...p, job_id, hidden } : p)) })
+    const before = [find.job_id, find.hidden]
+    mark(find.job_id ?? -1, status === 'passed')
+    try {
+      const job = await api(`/finds/${find.id}/keep`, { method: 'POST', body: { status } })
+      mark(job.id, status === 'passed')
+      setData((now) => ({ ...now, jobs: now.jobs.some((j) => j.id === job.id) ? now.jobs.map((j) => (j.id === job.id ? job : j)) : [job, ...now.jobs] }))
+      const undo = async () => {
+        await api(`/jobs/${job.id}`, { method: 'DELETE' }).catch(() => {})
+        mark(null, false)
+        setData((now) => ({ ...now, jobs: now.jobs.filter((j) => j.id !== job.id) }))
+      }
+      const title = { saved: 'Saved', applied: 'Good luck', passed: 'Hidden' }[status]
+      if (before[0] === null) saidWithUndo(title, `${find.title}, ${find.company}`, undo)
+      else notify({ variant: 'success', title, message: `${find.title}, ${find.company}` })
+      return job
+    } catch (error) {
+      mark(...before)
+      fail(error, { title: 'That did not work' })
+    }
+  }
+  /* A link to a company's board, or to one job on it. Answers with what was behind it. */
+  const addBoard = async (link) => {
+    try {
+      const { boards, ...answer } = await api('/finds/boards', { method: 'POST', body: { link } })
+      setData((now) => ({ ...now, user: { ...now.user, preferences: { ...now.user.preferences, boards } } }))
+      await loadFinds()
+      if (!answer.post) notify({ variant: 'success', title: `${answer.company} is on your list`, message: answer.counts.yes ? `${count(answer.counts.yes, 'job')} you can apply for, of ${answer.counts.all}.` : `None of its ${count(answer.counts.all, 'job')} is open to you now.` })
+      return answer
+    } catch (error) {
+      fail(error, { title: 'I could not read this link' })
+    }
+  }
+  const removeBoard = async (board) => {
+    try {
+      await api(`/finds/boards/${board.id}`, { method: 'DELETE' })
+      setData((now) => ({ ...now, user: { ...now.user, preferences: { ...now.user.preferences, boards: now.user.preferences.boards.filter((b) => !board.url.endsWith(`/${b.split(':')[1]}`)) } } }))
+      await loadFinds()
+    } catch (error) {
+      fail(error, { title: 'It was not removed' })
+    }
+  }
+
+  /* --- the assistant --- */
+
+  /* Compares the whole ad with the profile. */
+  const readPost = (id) => agent((onStep) => runAgent(`/jobs/${id}/read`, {}, (s) => { if (s.step !== 'job') onStep(s) }), { first: { step: 'jobs_ad' } })
+  /* `kind` is "letter", "note", "follow", "talk" or "cv". `how` is { tone, wish, text }. */
+  const compose = async (id, kind, how = {}) => {
+    const key = `${id} ${kind}`
+    if (composing[key]) return
+    setComposing((now) => ({ ...now, [key]: true }))
+    try {
+      const job = await api(`/jobs/${id}/papers/${kind}`, { method: 'POST', body: { timezone, tone: user.preferences.tone, ...how } })
+      putJob(job)
+      return job
+    } catch (error) {
+      fail(error, { title: 'I could not write it' })
+    } finally {
+      setComposing(({ [key]: _, ...rest }) => rest)
+    }
+  }
+  const savePaper = async (id, kind, text) => {
+    try {
+      putJob(await api(`/jobs/${id}/papers/${kind}`, { method: 'PATCH', body: { text } }))
+    } catch (error) {
+      fail(error, { title: 'Your text was not saved' })
+    }
   }
 
   /* Reads the main CV in Google Drive. It fills an empty job profile, too. */
@@ -301,7 +434,7 @@ export function AppProvider({ children }) {
   }
 
   /* A rule or a setting has changed emails. */
-  const loadEmails = () => api('/emails').then((emails) => put({ emails }), () => {})
+  const loadEmails = () => readAgain('emails')
 
   /* Changed settings show at once and are saved one after the other. Says if it worked. */
   const saveSettings = async (patch) => {
@@ -310,7 +443,8 @@ export function AppProvider({ children }) {
     const see = (preferences) => setData((now) => ({ ...now, user: { ...now.user, preferences } }))
     see(preferences)
     all.open += 1
-    const task = all.line.then(() => api('/account', { method: 'PATCH', body: { preferences } }))
+    // Only what has changed, so this window does not undo what another one has saved.
+    const task = all.line.then(() => api('/account', { method: 'PATCH', body: { preferences: patch } }))
     all.line = task.catch(() => {})
     let saved = null
     try {
@@ -354,7 +488,8 @@ export function AppProvider({ children }) {
     try {
       for (const step of steps) categories = await step()
       // A category that comes first or can wait also changes the priority of its emails.
-      put({ categories, emails: await api('/emails') })
+      const emails = await api('/emails').catch(() => null)
+      put(emails ? { categories, emails } : { categories })
       notify({ variant: 'success', ...said })
     } catch (error) {
       if (error.status === 401) return fail(error)
@@ -473,7 +608,8 @@ export function AppProvider({ children }) {
   const saveProfile = async (body) => {
     try {
       const profile = await api('/profile', { method: 'PUT', body })
-      put({ profile, jobs: await api('/jobs') })
+      put({ profile })
+      await readAgain('jobs')
       notify({ variant: 'success', title: 'Your profile is saved' })
       if (data.jobs.some((j) => j.needs.length)) matchJobs()
       return true
@@ -485,7 +621,8 @@ export function AppProvider({ children }) {
   const addSkill = async (skill) => {
     try {
       const profile = await api('/profile/skills', { method: 'POST', body: { skill } })
-      put({ profile, jobs: await api('/jobs') })
+      put({ profile })
+      await readAgain('jobs')
       notify({ variant: 'success', title: `${skill} is in your profile now`, message: 'I have counted it for all your jobs.' })
     } catch (error) {
       fail(error, { title: 'It was not added' })
@@ -494,7 +631,8 @@ export function AppProvider({ children }) {
   const removeProfile = async () => {
     try {
       await api('/profile', { method: 'DELETE' })
-      put({ profile: null, jobs: await api('/jobs') })
+      put({ profile: null })
+      await readAgain('jobs')
       notify({ variant: 'success', title: 'Your profile is deleted', message: 'The comparisons with your jobs are gone, too.' })
       return true
     } catch (error) {
@@ -545,7 +683,7 @@ export function AppProvider({ children }) {
       const { revoked } = await api('/gmail/disconnect', { method: 'POST' })
       setAuto(false)
       await refresh()
-      if (revoked) notify({ variant: 'success', title: 'Gmail is disconnected', message: 'Your emails and jobs are deleted here. You see the sample emails again.' })
+      if (revoked) notify({ variant: 'success', title: 'Gmail is disconnected', message: 'Your emails and the jobs from them are deleted here. You see the sample emails again.' })
       else notify({ variant: 'warning', title: 'Google did not confirm', message: 'Your emails and jobs are deleted here, but please remove ARCMAIL at myaccount.google.com/connections.', stay: true })
     } catch (error) {
       fail(error, { title: 'That did not work' })
@@ -567,6 +705,7 @@ export function AppProvider({ children }) {
     profile: data.profile, saveProfile, addSkill, removeProfile, matchJobs, readAd,
     writing, writeReply, saveReply, decide, stopSending,
     making, prepareApplication, saveApplication, changeApplication, decideApplication, setApplyTo, readingCv, readCv, dropCv,
+    finds, looked, loadFinds, lookForJobs, keepFind, addBoard, removeBoard, readPost, composing, compose, savePaper, answerNews, askedAgain, remindLater,
     step, startAgent, startJobs, auto: auto && gmailOpen, setAuto, checked, disconnect, signOut,
   }
   return <App.Provider value={value}>{children}</App.Provider>

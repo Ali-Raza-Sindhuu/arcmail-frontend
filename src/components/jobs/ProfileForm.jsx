@@ -140,7 +140,7 @@ export default function ProfileForm({ value, onChange }) {
   // Skills the user has typed in stay, also if the CV does not name them.
   const fill = (found) => {
     const inCv = new Set(found.skills.map((s) => s.toLowerCase()))
-    onChange({ ...value, about: { ...found, skills: [...found.skills, ...about.skills.filter((s) => !inCv.has(s.toLowerCase()))] } })
+    onChange({ ...value, about: { ...found, skills: [...found.skills, ...about.skills.filter((s) => !inCv.has(s.toLowerCase()))].slice(0, 60) } })
     setFilled(true)
   }
   const wanted = gaps(jobs).filter((g) => !known.has(g.need.toLowerCase()) && g.need.length <= 60).slice(0, 6)
@@ -153,7 +153,7 @@ export default function ProfileForm({ value, onChange }) {
       <Words label="Skills" note="Tools, languages and methods, each on its own" values={about.skills} onChange={(skills) => setAbout({ skills })} placeholder="React, Excel, Python">
         {wanted.length > 0 && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13px]"><span className="mr-1 text-mute">Your open jobs also ask for</span>
-            {wanted.map((g) => <button key={g.need} type="button" title={`${count(g.jobs, 'job')}. Press it if you know this`} onClick={() => setAbout({ skills: [...about.skills, g.need] })} className="flex h-7 items-center gap-1 rounded-[8px] border border-dashed border-[#a8a8a8] px-2 font-medium transition-colors hover:border-ink"><Icon path={icons.plus} className="size-3" />{g.need}</button>)}
+            {wanted.map((g) => <button key={g.need} type="button" title={`${count(g.jobs, 'job')}. Press it if you know this`} onClick={() => setAbout({ skills: [...about.skills, g.need].slice(0, 60) })} className="flex h-7 items-center gap-1 rounded-[8px] border border-dashed border-[#a8a8a8] px-2 font-medium transition-colors hover:border-ink"><Icon path={icons.plus} className="size-3" />{g.need}</button>)}
           </div>
         )}
       </Words>

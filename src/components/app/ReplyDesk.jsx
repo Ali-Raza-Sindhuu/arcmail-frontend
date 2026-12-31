@@ -69,7 +69,7 @@ function Paper({ reply, busy }) {
   const saved = useRef(reply.text)
   const newest = useRef(text)
   newest.current = text
-  const gaps = gapsIn(text)
+  const gaps = gapsIn(text, reply.gaps)
 
   const save = () => {
     if (newest.current === saved.current || !newest.current.trim()) return
@@ -87,7 +87,7 @@ function Paper({ reply, busy }) {
 
   // The text goes along with every decision, so it does not have to be saved on its own.
   const settle = () => { saved.current = text }
-  const again = (tone, wish) => { settle(); setAsked(tone); writeReply(reply.email, { text, tone, wish }) }
+  const again = (tone, wish) => { settle(); setAsked(tone); writeReply(reply.email, { text: text.trim() ? text : reply.text, tone, wish }) }
   const fill = (gap) => {
     field.current.focus()
     field.current.setSelectionRange(gap.at, gap.at + gap.text.length)
@@ -108,7 +108,7 @@ function Paper({ reply, busy }) {
         <p className="flex min-w-0 items-center gap-2 border-b border-line px-5 py-3 text-[13px] leading-[18px]"><Icon path={icons.reply} className="size-4 text-mute" /><span className="sr-only">To</span><span className="shrink-0 font-medium">{reply.to_name}</span><span className="truncate text-mute">{reply.to_address}</span></p>
         <div className="relative">
           <label htmlFor="reply" className="sr-only">Your reply</label>
-          <textarea ref={field} id="reply" value={text} disabled={Boolean(busy)} onChange={(e) => setText(e.target.value)} onBlur={save} className="field-sizing-content block min-h-44 w-full resize-none bg-transparent px-5 py-4 text-[14px] leading-6 outline-none disabled:text-mute max-lg:text-base" />
+          <textarea ref={field} id="reply" value={text} maxLength={10_000} disabled={Boolean(busy)} onChange={(e) => setText(e.target.value)} onBlur={save} className="field-sizing-content block min-h-44 w-full resize-none bg-transparent px-5 py-4 text-[14px] leading-6 outline-none disabled:text-mute max-lg:text-base" />
           {busy === 'write' && <Writing />}
         </div>
         {gaps.length > 0 && !busy && (
@@ -123,7 +123,7 @@ function Paper({ reply, busy }) {
         {!reply.fromGmail ? <span className="mr-auto text-[13px] text-mute">Sample, nothing is sent</span>
           : !reply.canSend && gmail?.active && <a href="/api/gmail/connect?send=true" title="Google asks you for one more permission. Nothing leaves without your click." className="mr-auto flex items-center gap-2 text-[13px] text-mute underline underline-offset-4 transition-colors hover:text-ink"><GmailMark className="h-3 w-4" />Send from here instead</a>}
         <div className="flex gap-2">
-          <button type="button" disabled={Boolean(busy)} onClick={() => { settle(); decide(reply, 'reject', text) }} className={quiet}>Throw away</button>
+          <button type="button" disabled={Boolean(busy)} onClick={() => { settle(); decide(reply, 'reject', text.trim() ? text : undefined) }} className={quiet}>Throw away</button>
           <button type="button" disabled={Boolean(busy) || !text.trim()} onClick={approve} className={primary}><Icon path={reply.canSend ? icons.send : reply.fromGmail ? icons.copy : icons.check} />{label}</button>
         </div>
       </div>

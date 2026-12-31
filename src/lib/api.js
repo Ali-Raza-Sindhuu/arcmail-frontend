@@ -1,4 +1,4 @@
-const offline = 'The server is not responding. Check that the backend is running, then try again.'
+const offline = 'ARCMAIL is not answering. Please check your internet and try again.'
 
 /* Calls the backend through Vite's /api proxy. Throws an Error with a message fit to show. A `body` that is a file is sent as it is.
    Reading gets a second chance, because one lost answer is no reason to stop. Changes do not: they may have arrived. */

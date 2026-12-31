@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 /* The Privacy Policy and the Terms of Service. Every part has a short answer from ARCMAIL and the full text.
    They describe what the code really does. When the agent, the database or a service changes, change them too, with the date. */
-export const updated = '26 December 2026'
+export const updated = '27 December 2026'
 // The address people can write to. Until it is set, the pages say that it is still missing.
 export const contact = ''
 
@@ -41,7 +41,7 @@ const privacy = {
             ['Google sign-in', 'Google tells us your name, your email address and the number of your Google account. This does not open your Gmail. Google may also send your picture, which we do not save.'],
             ['Your Gmail', 'Only after you connect it: the emails described in the next part, your Gmail address, and the key from Google that lets ARCMAIL read and, if you allow it, send.'],
             ['Your CV in Google Drive', 'Only if you pick it: what stands in this one file, its name, the link to it, and the key from Google that opens it. ARCMAIL sees no other file of yours.'],
-            ['Your applications', 'The CV and the email ARCMAIL makes for a job, the address it goes to, and when it was sent.'],
+            ['Your applications', 'The CV, the email, the letters, the messages and the interview notes ARCMAIL makes for a job, the address an application goes to, and when it was sent.'],
             ['Your job profile', 'Only if you fill it in, or pick a CV: your skills, experience, education and the jobs you look for. If you add a CV, ARCMAIL takes these facts from it and does not save the file.'],
             ['Your choices', 'What you mark as done, the dates you set, your categories, rules and settings, what you write about yourself for replies, your notes on jobs, and your chat with ARCMAIL.'],
             ['Technical data', 'For every sign-in, ARCMAIL saves the time and the name of your browser and system, so that you can see your devices in the settings. The company that hosts ARCMAIL logs requests, for example the IP address, the time and the browser. After a wrong password, our server notes the IP address and the email in its memory, to stop people from guessing.'],
@@ -62,6 +62,7 @@ const privacy = {
             <li><strong>Job tracker.</strong> Only if you start it, ARCMAIL looks for emails about your applications from the last six months, and for emails with open jobs from the last 45 days. It reads their text.</li>
             <li><strong>Replies.</strong> If an email needs an answer, ARCMAIL reads its whole text and writes a reply. You can turn this off in the settings.</li>
             <li><strong>Damaged emails.</strong> ARCMAIL repairs text that is only garbled. A job email that is really broken is set aside, and you see why.</li>
+            <li><strong>Open jobs.</strong> ARCMAIL reads the public job boards of companies at Greenhouse, Lever and Ashby. It tells them nothing about you.</li>
             <li><strong>Applications.</strong> If a job names an email address and fits you, ARCMAIL prepares an application: a CV and an email. You can turn this off next to your CV.</li>
             <li><strong>Chat.</strong> If you ask something, ARCMAIL can search your whole Gmail for the answer, and open the emails it finds.</li>
             <li><strong>Check by itself.</strong> If you turn this on, ARCMAIL looks for new emails every 5 minutes while it is open in your browser. When it is closed, it reads nothing.</li>
@@ -101,7 +102,7 @@ const privacy = {
             ['Job emails', 'The sender, the date, the subject, up to 3,000 characters of the text and the start of the links in it. Also the companies and roles already in your list, so that no job is added twice.'],
             ['Job ads and your CV', 'The text you paste or upload, once. To compare you with a job, it gets the skills and facts in your job profile, but not your name.'],
             ['Your CV from Drive', 'Its whole text, when ARCMAIL reads it. The AI only sorts it into a form.'],
-            ['Applications', 'What stands in your CV, without your phone number and address, the facts of the job, your name, and what you wrote about yourself in the settings.'],
+            ['Applications, letters and interviews', 'What stands in your CV or your job profile, without your phone number and address, the facts of the job, your name, and what you wrote about yourself in the settings.'],
             ['Replies', 'Up to 3,000 characters of the email, your name, and what you wrote about yourself in the settings. If you press "Learn", also the replies you have changed, to see how you write.'],
             ['Rules', 'The sentence you write to make a rule. If a rule asks what an email is about, also the lines of your new emails.'],
             ['Chat', 'Your questions, the earlier answers, and the emails, tasks and jobs needed for the answer.'],
@@ -160,7 +161,7 @@ const privacy = {
             ['Replies', 'With their history, for 30 days after the last change. Each time the agent reads your inbox, it removes older ones.'],
             ['Your chat', 'Until you press "New chat". A chat older than 7 days is removed the next time you use the chat.'],
             ['Record of my work', 'What the agent did, how long it took and what went wrong, for 30 days. Older records are removed the next time it works.'],
-            ['Your jobs', 'Until you disconnect Gmail. Open jobs that you did not save leave after 45 days, when ARCMAIL looks for new ones. If you remove a single job, a note about its emails stays, so that the job is not added again.'],
+            ['Your jobs', 'Until you disconnect Gmail. Jobs you saved from a company\'s job board stay until you remove them or delete your account. Open jobs that you did not save leave after 45 days, when ARCMAIL looks for new ones. If you remove a single job, a note about its emails stays, so that the job is not added again.'],
             ['Your applications', 'As long as the job is in your list. The email you have sent stays in your Gmail, and the PDF in your Drive.'],
             ['Your CV and its key', 'What ARCMAIL has read, and the key to the file: until you disconnect your CV or Gmail.'],
             ['Key to your Gmail', 'Until you disconnect Gmail or end the access at Google.'],
@@ -195,7 +196,7 @@ const privacy = {
       text: (
         <>
           <Rows rows={[
-            ['Disconnect Gmail', 'Press "Disconnect Gmail" in the settings. The access ends, and your emails, replies, jobs, applications, chat and records are deleted from ARCMAIL. It forgets your CV, too.'],
+            ['Disconnect Gmail', 'Press "Disconnect Gmail" in the settings. The access ends, and your emails, replies, applications, chat, records and the jobs from your emails are deleted from ARCMAIL. It forgets your CV, too. Jobs you saved from a job board stay.'],
             ['Disconnect your CV', 'Press "CV" on the Jobs page, then "Disconnect my CV". Your files in Drive stay.'],
             ['Stop sending', 'Take back only the permission to send, in the settings. ARCMAIL then goes on reading.'],
             ['Take a copy', 'Download what ARCMAIL has saved about you as a file, in the settings.'],

@@ -39,7 +39,12 @@ export function makeTasks(emails, jobs) {
       done: !j.open, doneAt: applied?.at, reply: null, answered: false, job: j,
     }
   })
-  return [...fromEmails, ...fromJobs, ...toApply].map((t) => {
+  // A company that stays silent. The user asks them, or waits a bit longer.
+  const toAsk = jobs.filter((j) => j.follow_up?.now && !j.suggestion).map((j) => ({
+    key: `again-${j.id}`, kind: 'again', id: j.id, title: `Ask ${j.company} how it goes on${j.role ? ` with ${j.role}` : ''}.`, sender: j.company, subject: j.title, to: `/jobs?job=${j.id}`,
+    icon: 'jobs', look, level: 'Medium', total: 35, date: j.follow_up.dueAt, deadline: null, done: false, doneAt: null, reply: null, answered: false, job: j,
+  }))
+  return [...fromEmails, ...fromJobs, ...toApply, ...toAsk].map((t) => {
     const due = t.deadline ? new Date(t.deadline) : null
     return { ...t, due, doneAt: t.done ? new Date(t.doneAt ?? Date.now()) : null, dueWhen: due ? dueWhen(due) : null, late: Boolean(due && !t.done && due < new Date()), dueRank: closeness(due) }
   })

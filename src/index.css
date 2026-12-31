@@ -24,6 +24,8 @@
   @keyframes tile { 50% { opacity: 0.45; } }
   --animate-fill: fill 5s linear both;
   @keyframes fill { from { transform: scaleX(0); } }
+  --animate-marker: marker 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+  @keyframes marker { from { background-size: 0 100%; } }
 }
 
 @layer base {

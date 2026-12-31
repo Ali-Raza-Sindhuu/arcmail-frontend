@@ -55,8 +55,8 @@ function Frame() {
     <div style={{ '--side': side.room }} className="flex h-svh flex-col lg:grid lg:grid-cols-[204px_minmax(0,1fr)]">
       <Menu />
       <Safety at={pathname}><Suspense fallback={<main className="flex-1" />}><Outlet /></Suspense></Safety>
-      <Side side={side} />
-      <Desk />
+      <Safety beside at={pathname}><Side side={side} /></Safety>
+      <Safety beside at={params.get('apply')}><Desk /></Safety>
     </div>
   )
 }

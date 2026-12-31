@@ -31,7 +31,7 @@ function Panel({ task, close }) {
         <p className="mb-2.5 text-[14px] leading-5 font-medium">When is it due?</p>
         <div className="flex gap-1.5">{ideas.map(([name, days]) => <button key={name} type="button" onClick={() => save(endOf(dayAfter(new Date(), days)))} className="h-8 flex-1 rounded-full border border-edge text-[13px] font-medium whitespace-nowrap transition-colors hover:border-ink">{name}</button>)}</div>
         <div className="mt-2 flex gap-1.5">
-          <input type="date" aria-label="Day" required value={day} onChange={(e) => setDay(e.target.value)} className={field} />
+          <input type="date" aria-label="Day" required min="2000-01-01" max="2099-12-31" value={day} onChange={(e) => setDay(e.target.value)} className={field} />
           <input type="time" aria-label="Time, can stay empty" value={time} onChange={(e) => setTime(e.target.value)} className={`${field} !flex-none w-[5.9rem]`} />
         </div>
         <button type="submit" className={`mt-2 w-full ${primary}`}>Save</button>

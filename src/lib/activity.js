@@ -4,8 +4,9 @@ import { tellRun } from './steps.js'
 /* The steps of all agents in plain words, in the order of the picture. Steps without a name only hand things on. */
 const names = {
   read: 'Get the emails', guard: 'Look for tricks', plan: 'Make your categories', understand: 'Read and sort', second: 'Second opinion', check: 'Check the answers', settle: 'Decide in doubt', grow: 'Look for a new category', rules: 'Follow your rules',
-  jobs_find: 'Find job emails', jobs_open: 'Open the whole text', jobs_guard: 'Look for tricks and damage', jobs_read: 'Read the jobs', jobs_ad: 'Read the job ad', jobs_match: 'Compare with your profile', jobs_pick: 'Choose jobs to apply for', jobs_apply: 'Prepare applications',
+  look_read: 'Read the job boards', jobs_find: 'Find job emails', jobs_open: 'Open the whole text', jobs_guard: 'Look for tricks and damage', jobs_read: 'Read the jobs', jobs_ad: 'Read the job ad', jobs_match: 'Compare with your profile', jobs_pick: 'Choose jobs to apply for', jobs_apply: 'Prepare applications',
   draft: 'Write replies', brief: 'Write the briefing', cv_read: 'Read your CV',
+  paper_letter: 'Write a cover letter', paper_note: 'Write to a recruiter', paper_follow: 'Ask again', paper_talk: 'Get you ready for the interview', paper_cv: 'Make a CV for one job',
   rule_read: 'Understand your rule', style: 'Learn how you write', ask: 'Answer your question',
 }
 const all = (steps, key) => sum(steps.map((s) => s[key] ?? 0))
@@ -24,6 +25,7 @@ const results = {
   settle: (steps) => `${count(all(steps, 'emails'), 'email')}, ${all(steps, 'moved')} moved`,
   rules: (steps, run) => (run.kind === 'rule' ? `${count(run.result.tried ?? 0, 'email')} checked` : all(steps, 'emails') ? count(all(steps, 'emails'), 'email') : 'Nothing to do'),
   jobs_read: (steps, run) => `${count(run.result.read ?? 0, 'email')}${run.result.dropped ? `, ${count(run.result.dropped, 'fact')} left out` : ''}`,
+  look_read: (steps, run) => `${count(run.result.ads ?? 0, 'job')}, ${run.result.open ?? 0} open to you`,
   jobs_match: (steps, run) => (run.result.compared ? count(run.result.compared, 'job') : ''),
   draft: (steps, run) => (run.kind === 'reply' ? '' : count(steps.length, 'reply', 'replies')),
 }
@@ -64,6 +66,7 @@ export function describeRun(run, replies) {
     : run.kind === 'rule' ? (run.result.tried ? `I tried a rule on ${count(run.result.tried, 'email')}.` : 'I made a rule of your words.')
     : run.kind === 'ask' ? `I answered a question${run.result.looked ? ` and looked something up ${run.result.looked === 1 ? 'once' : `${run.result.looked} times`}` : ''}.`
     : run.kind === 'style' ? 'I learned how you write.'
+    : run.kind === 'paper' ? 'I wrote something for one of your jobs.'
     : run.kind === 'apply' ? 'I worked on one of your applications.'
     : run.kind === 'cv' ? `I read your CV${run.result.skills ? ` and found ${count(run.result.skills, 'skill')}` : ''}.` : tellRun(run)
   return {

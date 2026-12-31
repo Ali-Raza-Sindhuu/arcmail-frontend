@@ -39,9 +39,10 @@ export function Notes({ job }) {
   const save = useRef()
   save.current = async () => {
     if (text === saved.current) return
+    const before = saved.current
     saved.current = text
-    await noteJob(job.id, text)
-    setState('Saved')
+    if (await noteJob(job.id, text)) setState('Saved')
+    else saved.current = before
   }
   useEffect(() => {
     const timer = setTimeout(() => save.current(), 900)

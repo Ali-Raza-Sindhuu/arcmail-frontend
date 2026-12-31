@@ -5,6 +5,7 @@ import { ConnectGmail, GmailPill } from '../components/app/GmailAccount.jsx'
 import { Open } from '../components/app/Open.jsx'
 import { Due, Fact, Page, card, heading, quiet } from '../components/app/parts.jsx'
 import { FitBars } from '../components/jobs/Fit.jsx'
+import Sign, { signOf } from '../components/jobs/Sign.jsx'
 import Briefing, { Start } from '../components/overview/Briefing.jsx'
 import First from '../components/overview/First.jsx'
 import Pipeline from '../components/overview/Pipeline.jsx'
@@ -26,11 +27,12 @@ function Card({ title, aside, className = '', children }) {
   )
 }
 
-/* The user's own jobs on their path. Below it, what is going on and the open jobs that fit best. */
+/* The user's own jobs on their path. Below it, what waits for them, what is going on and the open jobs that fit best. */
 function Jobs() {
-  const { jobs } = useApp()
-  const { mine = [], open = [] } = Object.fromEntries(sortJobs(jobs, null, '').map((part) => [part.id, part.jobs]))
-  const going = mine.slice(0, 2)
+  const { jobs, making } = useApp()
+  const { ready = [], mine = [], open = [] } = Object.fromEntries(sortJobs(jobs, null, '').map((part) => [part.id, part.jobs]))
+  // What waits for a yes comes first.
+  const going = [...ready, ...mine].slice(0, ready.length ? 3 : 2)
   const first = [...going, ...open.filter((j) => !j.warning).slice(0, 3 - going.length)]
   return (
     <Card title="Jobs" aside={jobs.length > 0 && <Link to="/jobs" className={all}>All {jobs.length}</Link>}>
@@ -49,7 +51,7 @@ function Jobs() {
                 <Open to={`/jobs?job=${j.id}`} className="flex items-center gap-3 rounded-[14px] bg-page p-2 pr-3 transition-colors hover:bg-well">
                   <Avatar name={j.company} className="size-9 rounded-[10px] bg-white text-[14px]" />
                   <span className="min-w-0 flex-1"><span className="block truncate text-[14px] leading-5 font-medium">{j.title}</span><span className="block truncate text-[13px] leading-[18px] text-mute">{j.company}</span></span>
-                  {j.open && j.fit ? <span className="flex shrink-0 items-end gap-2 text-[14px] leading-4 font-medium tabular-nums"><FitBars fit={j.fit} />{j.score !== null && `${j.score}%`}</span>
+                  {signOf(j, making) ? <Sign job={j} /> : j.open && j.fit ? <span className="flex shrink-0 items-end gap-2 text-[14px] leading-4 font-medium tabular-nums"><FitBars fit={j.fit} />{j.score !== null && `${j.score}%`}</span>
                     : j.due ? <Due email={{ deadline: j.due }} />
                       : <span className={`shrink-0 rounded-[7px] px-2 py-0.5 text-[12px] leading-[18px] font-medium ${j.stage.tone}`}>{j.stage.name}</span>}
                 </Open>
@@ -82,7 +84,7 @@ function greeting() {
 }
 
 export default function Overview() {
-  const { user, emails, step, startAgent } = useApp()
+  const { user, emails, jobs, step, startAgent } = useApp()
   const { gmail } = user
   useEffect(() => { document.title = 'Home | ARCMAIL' }, [])
   const read = emails.filter((e) => e.read)
@@ -103,6 +105,7 @@ export default function Overview() {
         <Trouble />
         <Start />
         {read.length > 0 && <First />}
+        {!read.length && jobs.length > 0 && <Jobs />}
         {read.length > 0 && (
           <div className="grid gap-4 max-sm:order-1 @4xl:grid-cols-2">
             <Card title="This week"><Week /></Card>

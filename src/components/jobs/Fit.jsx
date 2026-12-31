@@ -46,9 +46,17 @@ function Wishes({ wishes }) {
 
 /* How the job and the user go together. Every line can be checked, because it names what the profile says. */
 export default function Fit({ job, onProfile, onAd }) {
-  const { profile, step, matchJobs } = useApp()
+  const { profile, step, matchJobs, readPost } = useApp()
   const { fit, needs } = job
   const [told, setTold] = useState(false)
+  if (!needs.length && job.post) {
+    return (
+      <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-page p-4">
+        <h3 className="text-[15px] font-normal tracking-[-0.015em]">Does it fit you?</h3>
+        {profile ? <button type="button" disabled={Boolean(step)} onClick={() => readPost(job.id)} className={quiet}><Icon path={icons.refresh} />Compare with my profile</button> : <button type="button" onClick={onProfile} className={quiet}><Icon path={icons.person} />Add your profile</button>}
+      </section>
+    )
+  }
   if (!needs.length) {
     return (
       <section className="mt-6 rounded-[18px] border border-dashed border-edge p-4">

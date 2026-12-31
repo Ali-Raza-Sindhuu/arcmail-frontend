@@ -153,7 +153,7 @@ export function Switch({ on, onChange, label, title: hint, children }) {
 }
 
 export function Progress({ step, label, track = 'bg-well', className = 'mt-4' }) {
-  if (!step?.total || !['understand', 'jobs_read'].includes(step.step)) return null
+  if (!step?.total || !['understand', 'jobs_read', 'look_read'].includes(step.step)) return null
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={step.total} aria-valuenow={step.done} className={`h-1.5 overflow-hidden rounded-full ${track} ${className}`}>
       <div className="h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${(step.done / step.total) * 100}%` }} />

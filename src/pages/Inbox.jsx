@@ -99,11 +99,11 @@ export default function Inbox() {
 
   useEffect(() => {
     const press = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select') || document.querySelector('dialog[open]')) return
       if (e.key === '/') { e.preventDefault(); search.current.focus() }
       if (e.key === 'j') step(1)
       if (e.key === 'k') step(-1)
-      if (e.key === 'e' && current) change(current.id, { done: !current.done })
+      if (e.key === 'e' && !e.repeat && current) change(current.id, { done: !current.done })
       if (e.key === 'Escape' && openId) show(null, { replace: true })
     }
     addEventListener('keydown', press)

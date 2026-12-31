@@ -8,6 +8,7 @@ export function working({ step, done, total, again, seconds, emails, made, doing
   if (step === 'skip') return 'No model could read one email. I go on with the others'
   if (step === 'settle') return `Deciding about ${count(emails, 'email')} my two models do not agree on`
   if (step === 'rules') return `Your rules handled ${count(emails, 'email')}`
+  if (step === 'look_read') return total ? done ? `I have read ${done} of ${total} job boards` : `Reading ${count(total, 'job board')}` : 'Going to the job boards'
   if (step === 'jobs_ad') return 'Reading the job ad'
   if (step === 'jobs_guard') return `Looking for tricks and damage in ${count(emails, 'email')}`
   if (step === 'jobs_pick') return 'Choosing the jobs to apply for'
@@ -32,6 +33,10 @@ export function tellRun(run) {
   const { read = 0, tasks = 0, replies = 0, warnings = 0, updates = 0, jobs = 0, openings = 0, compared = 0, lost = 0, ruled = 0, categories = 0, applications = 0, aside = 0 } = run.result
   const but = `${aside ? ` I set ${count(aside, 'damaged email')} aside.` : ''}${lost ? ` ${lost} could not be read.` : ''}`
   const made = applications ? `I prepared ${count(applications, 'application')} for you.` : ''
+  if (run.kind === 'look') {
+    const { boards = 0, ads = 0, open = 0, new: fresh = 0, silent = 0 } = run.result
+    return `I read ${count(ads, 'job')} on ${count(boards, 'board')}: ${open} you can do from Pakistan${fresh ? `, ${fresh} new` : ''}.${silent ? ` ${count(silent, 'board')} did not answer.` : ''}`
+  }
   if (run.kind === 'jobs') {
     const fits = compared ? `compared ${count(compared, 'job')} with your profile` : ''
     if (!read && made) return made

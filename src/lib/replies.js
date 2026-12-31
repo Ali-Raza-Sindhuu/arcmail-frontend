@@ -5,8 +5,8 @@ export const tones = [['friendly', 'Friendly'], ['neutral', 'Neutral'], ['formal
 /* What people ask for most, and the words the AI gets for it. */
 export const wishes = [['Shorter', 'Make it shorter.'], ['More time', 'Ask for more time.'], ['Say no', 'Say no, politely.']]
 
-/* Places the AI left for the user, such as [your available time]. */
-export const gapsIn = (text) => [...text.matchAll(/\[[^[\]\n]{2,80}\]/g)].map((found) => ({ text: found[0], at: found.index }))
+/* Places the AI left for the user, such as [your available time]. `left` names them. "[DEV-2026]" or "[PDF]" from the user is no gap. */
+export const gapsIn = (text, left) => [...text.matchAll(/\[[^[\]\n]{2,80}\]/g)].map((found) => ({ text: found[0], at: found.index })).filter((gap) => left.includes(gap.text) || /^\[\p{Ll}/u.test(gap.text))
 
 /* Turns a reply from the API into what the pages show. `email` is null once the email is gone. */
 export function describeReply(reply, email, gmail) {

@@ -9,11 +9,13 @@ export const stages = [
   { id: 'in_review', name: 'In review', tone: 'bg-well text-ink' },
   { id: 'interview', name: 'Interview', tone: 'bg-[#d3d3d3] text-ink' },
   { id: 'offer', name: 'Offer', tone: 'bg-ink text-white' },
-  { id: 'rejected', name: 'Closed', tone: 'bg-well text-ink' },
+  { id: 'rejected', name: 'Rejected', tone: 'bg-well text-ink' },
   { id: 'passed', name: 'Not for me', tone: 'bg-well text-soft' },
 ]
 export const way = stages.slice(0, 6)
 export const stageById = Object.fromEntries(stages.map((s) => [s.id, s]))
+/* How long they have been silent, counted in days of the calendar like everywhere else. */
+export const quietDays = (job) => Math.max(1, -daysUntil(new Date(job.follow_up.since)))
 
 /* What the user can look for. The first word is what the server knows. */
 export const jobTypes = [['internship', 'Internship'], ['working student', 'Working student'], ['part-time', 'Part-time'], ['full-time', 'Full-time'], ['freelance', 'Freelance'], ['temporary', 'Temporary']]
@@ -47,7 +49,7 @@ function fitOf({ needs, score, outdated }) {
 /* What has happened with a job: its emails and what the user did, the newest first. */
 function storyOf(job) {
   const did = { pasted: 'You pasted the job ad', saved: 'You saved it', applied: 'You applied', rejected: 'You closed it', passed: 'You did not want it', found: 'You put it back' }
-  const mine = job.history.map((h) => ({ key: h.at + h.did, at: new Date(h.at), text: h.did === 'sent' ? `You applied. It went to ${h.address} with "${h.cv}"` : did[h.to ?? h.did] ?? `You moved it to ${stageById[h.to].name}` }))
+  const mine = job.history.map((h) => ({ key: h.at + h.did, at: new Date(h.at), text: h.did === 'followed' ? 'You asked them again' : h.did === 'stayed' ? `You said no${h.email ? ` to "${h.email}"` : ''}` : h.email && h.to ? `You said yes: ${stageById[h.to]?.name}, after "${h.email}"` : h.did === 'sent' ? `You applied. It went to ${h.address} with "${h.cv}"` : did[h.to ?? h.did] ?? `You moved it to ${stageById[h.to]?.name ?? 'another stage'}` }))
   const emails = job.emails.map((e) => ({ key: e.id, at: new Date(e.received_at), email: e }))
   return [...mine, ...emails].sort((a, b) => b.at - a.at)
 }
@@ -83,6 +85,9 @@ export function describeJob(job) {
     silent: waiting && !(job.next_step && !job.step_done_at) ? -daysUntil(new Date(last)) : 0,
     appliedLast,
     fit: fitOf(job),
+    // It is time to ask them again. After two tries without an answer nobody has to ask any more.
+    follow_up: job.follow_up && { ...job.follow_up, dueAt: new Date(job.follow_up.due), now: new Date(job.follow_up.due) <= new Date() && !job.follow_up.enough },
+    papersBy: Object.fromEntries(job.papers.map((p) => [p.kind, p])),
     story: storyOf(job),
   }
 }
@@ -95,17 +100,17 @@ const turn = (job) => (job.due ? new Date(job.due) : job.next_step && !job.step_
 const byTurn = (a, b) => turn(a) - turn(b) || byNews(a, b)
 
 // The agent has done its part, and the user decides.
-const yours = (job) => Boolean(job.application?.ready || job.application?.toSend)
+const yours = (job) => Boolean(job.suggestion || job.follow_up?.now || job.application?.ready || job.application?.toSend)
 
 /* The list, in the order in which it helps: what is going on first, then the open jobs that fit best. */
 export function sortJobs(jobs, stage, query) {
   const wanted = query.trim().toLowerCase()
   const found = jobs.filter((j) => (stage ? j.status === stage : !j.over) && (!wanted || `${j.company} ${j.role} ${j.location ?? ''} ${j.needs.map((n) => n.need).join(' ')}`.toLowerCase().includes(wanted)))
   return [
-    { id: 'ready', name: 'Waits for your yes', jobs: found.filter((j) => j.open && yours(j)).sort(byFit) },
-    { id: 'mine', name: 'Your applications', jobs: found.filter((j) => !j.open && !j.over).sort(byTurn) },
+    { id: 'ready', name: 'Waits for your yes', jobs: found.filter(yours).sort(byFit) },
+    { id: 'mine', name: 'Your applications', jobs: found.filter((j) => !j.open && !j.over && !yours(j)).sort(byTurn) },
     { id: 'open', name: 'Open jobs', jobs: found.filter((j) => j.open && !yours(j)).sort(byFit) },
-    { id: 'over', name: stageById[stage]?.name, jobs: found.filter((j) => j.over).sort(byNews) },
+    { id: 'over', name: stageById[stage]?.name, jobs: found.filter((j) => j.over && !yours(j)).sort(byNews) },
   ].filter((part) => part.jobs.length)
 }
 

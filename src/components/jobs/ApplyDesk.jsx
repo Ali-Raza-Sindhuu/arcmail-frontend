@@ -54,7 +54,7 @@ function Email({ job, busy, bind }) {
   const [now, setNow] = useState(start)
   const saved = useRef(start)
   const field = useRef(null)
-  const gaps = gapsIn(now.text)
+  const gaps = gapsIn(now.text, application.gaps)
   const goodAddress = isAddress(now.to_address)
 
   const save = useRef(null)
@@ -71,7 +71,7 @@ function Email({ job, busy, bind }) {
     const timer = setTimeout(() => save.current(), 900)
     return () => clearTimeout(timer)
   }, [now])
-  useEffect(() => () => { save.current() }, [])
+  useEffect(() => () => { save.current(); clearToasts('gap') }, [])
   useEffect(() => { if (!gaps.length) clearToasts('gap') }, [gaps.length])
 
   const type = (key) => (e) => setNow({ ...now, [key]: e.target.value })
@@ -87,12 +87,13 @@ function Email({ job, busy, bind }) {
         return notify({ id: 'gap', variant: 'warning', title: 'There is still a gap', message: `Please replace ${gaps[0].text} or delete it.` })
       }
       if (!goodAddress) return notify({ id: 'gap', variant: 'warning', title: 'Where should it go?', message: 'Please check the email address.' })
+      if (!now.subject.trim() || !now.text.trim()) return notify({ id: 'gap', variant: 'warning', title: now.subject.trim() ? 'Your email is empty' : 'The subject is empty', message: 'Please write something first.' })
       return (await save.current()) ? now.text : undefined
     },
     settle: () => save.current(),
   }
   const again = async (tone, wish) => {
-    if (await save.current()) changeApplication(job.id, { part: 'email', text: now.text, tone, wish })
+    if (await save.current()) changeApplication(job.id, { part: 'email', text: now.text.trim() ? now.text : application.text, tone, wish })
   }
   const closed = Boolean(busy)
   return (

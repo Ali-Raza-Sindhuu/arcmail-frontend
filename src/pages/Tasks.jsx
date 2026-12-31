@@ -48,7 +48,8 @@ export default function Tasks() {
   const view = groups[asked] ? asked : now.length || !rest.length ? 'today' : 'upcoming'
   const found = groups[view].filter(([, list]) => list.length)
 
-  const read = emails.some((e) => e.read)
+  // A saved job can bring a task before the first email is read.
+  const read = emails.some((e) => e.read) || tasks.length + doneTasks.length > 0
   return (
     <Page name="Tasks">
       {!read ? <Link to="/dashboard" className={primary}>Read my emails first</Link> : (
