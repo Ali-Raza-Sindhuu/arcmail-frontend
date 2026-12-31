@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Choice from '../components/Choice.jsx'
-import { Nothing, Page, card, primary } from '../components/app/parts.jsx'
+import { Nothing, Window, card, cells, primary } from '../components/app/parts.jsx'
 import Month from '../components/tasks/Month.jsx'
 import TaskRow from '../components/tasks/TaskRow.jsx'
 import Timeline from '../components/tasks/Timeline.jsx'
@@ -51,11 +51,11 @@ export default function Tasks() {
   // A saved job can bring a task before the first email is read.
   const read = emails.some((e) => e.read) || tasks.length + doneTasks.length > 0
   return (
-    <Page name="Tasks">
-      {!read ? <Link to="/dashboard" className={primary}>Read my emails first</Link> : (
-        <>
+    <Window name="Tasks">
+      {!read ? <Link to="/dashboard" className={`m-5 ${primary}`}>Read my emails first</Link> : (
+        <div className={cells}>
           <Timeline tasks={tasks} />
-          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className={`${cells} @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]`}>
             <section aria-label="List of tasks" className={`flex min-h-72 flex-col bg-paper ${card}`}>
               <Choice label="Show" options={views.map(([id, name]) => [id, <span key={id}>{name}{sizes[id] > 0 && <span className={`ml-1.5 tabular-nums ${id === 'today' ? 'text-red' : 'text-mute'}`}>{sizes[id]}</span>}</span>])} value={view} onPick={(id) => setParams({ show: id }, { replace: true })} />
               <div key={view} className="mt-5 flex flex-1 flex-col gap-4">
@@ -70,8 +70,8 @@ export default function Tasks() {
             </section>
             <Month tasks={[...tasks, ...doneTasks]} />
           </div>
-        </>
+        </div>
       )}
-    </Page>
+    </Window>
   )
 }

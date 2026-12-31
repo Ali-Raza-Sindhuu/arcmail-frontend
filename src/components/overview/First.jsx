@@ -5,7 +5,7 @@ import { useApp } from '../../lib/store.jsx'
 import { byUrgency } from '../../lib/tasks.js'
 import Avatar from '../app/Avatar.jsx'
 import { Open } from '../app/Open.jsx'
-import { Check, Due, Level, Marks, Nothing, card, heading, primary, quiet, useNow } from '../app/parts.jsx'
+import { Check, Due, Level, Marks, Nothing, card, heading, primary, quiet, sheet, useNow } from '../app/parts.jsx'
 import { ease } from '../motion.jsx'
 import { Icon, icons } from '../ui.jsx'
 
@@ -37,14 +37,16 @@ export default function First() {
     return <section className={`bg-paper ${card}`}><Nothing><span><Icon path={icons.check} className="mx-auto mb-2 size-7 text-ink" /><span className="block text-[18px] leading-6 text-ink">All done</span></span></Nothing></section>
   }
   const waits = first.reply?.status === 'waiting'
+  const about = first.kind === 'email' ? emails.find((e) => e.id === first.id)?.summary : first.job?.role
   return (
-    <div className="grid gap-4 @4xl:grid-cols-2">
+    <div className={`${sheet} @4xl:grid-cols-2`}>
       <section aria-label="Do this first" className={`flex flex-col bg-paper ${card}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={first.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.3, ease }} className="flex flex-1 flex-col">
             {first.due ? <Clock task={first} /> : <p className={`flex items-center gap-2 text-[22px] leading-8 tracking-[-0.03em] ${heatOf(first) === 'now' ? 'text-red' : 'text-ink'}`}><Icon path={heatOf(first) === 'now' ? icons.bang : icons.list} className="size-6" />{heatOf(first) === 'now' ? 'Critical' : 'Do this first'}</p>}
             <h2 className="mt-4 text-[20px] leading-7 tracking-[-0.03em] text-balance">{first.title}</h2>
             <p className="mt-2 flex items-center gap-2 text-[13px] leading-5 text-mute"><Avatar name={first.sender} className="size-6 rounded-[7px] text-[11px]" /><span className="truncate">{first.sender}</span>{loud(first) && first.due && <Level level="Critical" className="ml-1" />}</p>
+            {about && <p className="mt-3 line-clamp-2 max-w-[60ch] text-[14px] leading-[21px] text-pretty text-soft">{about}</p>}
             <div className="mt-auto flex flex-wrap gap-2 pt-5">
               <Open to={first.to} className={primary}><Icon path={waits ? icons.pen : first.kind === 'email' ? icons.mail : icons.jobs} />{waits ? 'Check the reply' : 'Open'}</Open>
               <button type="button" onClick={() => changeTask(first, { done: true })} className={quiet}><Icon path={icons.check} />Done</button>

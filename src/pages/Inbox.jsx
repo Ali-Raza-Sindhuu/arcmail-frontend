@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import Choice from '../components/Choice.jsx'
 import Avatar from '../components/app/Avatar.jsx'
 import CategoryIcon from '../components/app/CategoryIcon.jsx'
 import Popover, { GroupOptions, Option } from '../components/app/Popover.jsx'
 import Reader from '../components/app/Reader.jsx'
-import { Due, Marks, Search, Split } from '../components/app/parts.jsx'
+import { Due, Marks, Pair, Search, Segments, Window, flatSearch } from '../components/app/parts.jsx'
+import { MailLooks } from '../components/mail/Head.jsx'
 import { Icon, icons } from '../components/ui.jsx'
 import { decisionOf, decisions, isUnsure } from '../lib/activity.js'
 import { inGroup } from '../lib/categories.js'
@@ -33,7 +33,7 @@ function Row({ email, active, onClick }) {
   const asks = !email.done && (heat || email.needs_action || email.needs_reply)
   return (
     <li>
-      <button ref={row} type="button" aria-current={active} title={email.subject} onClick={onClick} className={`flex w-full scroll-mt-9 scroll-mb-2 items-center gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors ${active ? 'bg-paper shadow-[0_1px_2px_rgb(15_15_15/0.08)]' : 'hover:bg-[#e0e0e0]'} ${email.done ? 'opacity-55' : ''}`}>
+      <button ref={row} type="button" aria-current={active} title={email.subject} onClick={onClick} className={`flex w-full scroll-mt-9 scroll-mb-2 items-center gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors ${active ? 'bg-well' : 'hover:bg-page'} ${email.done ? 'opacity-55' : ''}`}>
         <Avatar name={email.sender} heat={heat} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-[13px] leading-[18px]">
@@ -51,7 +51,7 @@ function Row({ email, active, onClick }) {
   )
 }
 
-const tool = 'grid size-10 shrink-0 place-items-center rounded-full bg-paper text-soft shadow-[0_1px_2px_rgb(15_15_15/0.08)] transition-colors hover:text-ink'
+const tool = 'grid size-9 shrink-0 place-items-center rounded-full border border-edge bg-paper text-soft transition-colors hover:border-ink hover:text-ink aria-expanded:border-ink'
 
 /* Every email, the newest first, with one tab for each reason to come here. Reading, answering and ticking off happen beside the list.
    The address holds the filters and the open email, so links and the back button work. */
@@ -111,44 +111,42 @@ export default function Inbox() {
   })
 
   return (
-    <Split open={openId !== null} detail={current && <Reader key={current.id} email={current} onBack={() => show(null, { replace: true })} onStep={step} first={at <= 0} last={at === found.length - 1} />}>
-          <header className="shrink-0 px-4 pt-5 pb-2 lg:px-5">
-            <div className="flex items-center gap-2">
-              <h1 className="mr-auto shrink-0 text-[20px] leading-7 font-normal tracking-[-0.03em]">Mail</h1>
-              <Search value={query} onChange={setQuery} inputRef={search} label="Search" className="w-full max-w-56" />
-              <Popover label="Filter" align="right" look={tool} button={<Icon path={icons.sliders} />}>
-                {(close) => {
-                  const pick = (name, value) => { set(name, value); close() }
-                  const line = 'mt-1.5 border-t border-line pt-1.5'
-                  return (
-                    <>
-                      <GroupOptions value={group?.id} counts={inGroups} onPick={(id) => pick('category', id === group?.id ? null : id)} />
-                      <Link to="/categories" className="flex h-9 items-center gap-2.5 rounded-[12px] px-3 text-[13px] text-mute hover:bg-page hover:text-ink max-sm:h-11"><Icon path={icons.pen} className="mx-1 size-4" />Edit categories</Link>
-                      <div className={line}>{levels.map((l) => <Option key={l.id} active={level === l} onClick={() => pick('level', level === l ? null : l.id)} count={rest('level').filter((e) => !e.done && e.level === l.id).length} icon={<span className="size-2.5 rounded-[3px]" style={{ background: l.color }} />}>{l.name}</Option>)}</div>
-                      <div className={line}>{kinds.filter((k) => !k.tab && (!k.hidden || k === kind)).map((k) => <Option key={k.id} active={kind === k} onClick={() => pick('status', kind === k ? null : k.id)} count={rest('kind').filter(k.match).length}>{k.name}</Option>)}</div>
-                    </>
-                  )
-                }}
-              </Popover>
-              <Link to="/priority" aria-label="Show as board" title="Show as board" className={`${tool} max-sm:hidden`}><Icon path={icons.board} /></Link>
-            </div>
-            <Choice
-              label="Show" ground="bg-[#dcdcdc]" className="mt-3 !text-[13px] [&_button]:!px-2" value={kind ? kind.id : 'all'} onPick={(id) => set('status', id === 'all' ? null : id)}
-              options={[['all', 'All'], ...kinds.filter((k) => k.tab).map((k) => { const n = rest('kind').filter(k.match).length; return [k.id, <span key={k.id}>{k.name}{n > 0 && <span className={`ml-1.5 tabular-nums ${k.id === 'now' ? 'text-red' : 'text-mute'}`}>{n}</span>}</span>] })]}
-            />
+    <Window
+      plain name="Mail"
+      views={<Segments label="Show" value={kind ? kind.id : 'all'} onPick={(id) => set('status', id === 'all' ? null : id)} options={[{ id: 'all', name: 'All' }, ...kinds.filter((k) => k.tab).map((k) => { const n = rest('kind').filter(k.match).length; return { id: k.id, name: k.name, badge: n > 0 && <span className={`-ml-0.5 tabular-nums ${k.id === 'now' ? 'text-red' : 'text-mute'}`}>{n}</span> } })]} />}
+      action={(
+        <>
+          <Search value={query} onChange={setQuery} inputRef={search} label="Search" className={`w-52 max-sm:w-32 ${flatSearch}`} />
+          <Popover label="Filter" align="right" look={tool} button={<Icon path={icons.sliders} />}>
+            {(close) => {
+              const pick = (name, value) => { set(name, value); close() }
+              const line = 'mt-1.5 border-t border-line pt-1.5'
+              return (
+                <>
+                  <GroupOptions value={group?.id} counts={inGroups} onPick={(id) => pick('category', id === group?.id ? null : id)} />
+                  <Link to="/categories" className="flex h-9 items-center gap-2.5 rounded-[12px] px-3 text-[13px] text-mute hover:bg-page hover:text-ink max-sm:h-11"><Icon path={icons.pen} className="mx-1 size-4" />Edit categories</Link>
+                  <div className={line}>{levels.map((l) => <Option key={l.id} active={level === l} onClick={() => pick('level', level === l ? null : l.id)} count={rest('level').filter((e) => !e.done && e.level === l.id).length} icon={<span className="size-2.5 rounded-[3px]" style={{ background: l.color }} />}>{l.name}</Option>)}</div>
+                  <div className={line}>{kinds.filter((k) => !k.tab && (!k.hidden || k === kind)).map((k) => <Option key={k.id} active={kind === k} onClick={() => pick('status', kind === k ? null : k.id)} count={rest('kind').filter(k.match).length}>{k.name}</Option>)}</div>
+                </>
+              )
+            }}
+          </Popover>
+          <MailLooks value="list" />
+        </>
+      )}
+    >
+      <Pair open={openId !== null} detail={current && <Reader key={current.id} email={current} onBack={() => show(null, { replace: true })} onStep={step} first={at <= 0} last={at === found.length - 1} />}>
             {(group || level || (kind && !kind.tab)) && (
-              <ul aria-label="Filters" className="mt-2.5 flex flex-wrap gap-1.5">
+              <ul aria-label="Filters" className="flex shrink-0 flex-wrap gap-1.5 px-4 pt-3">
                 {[[group, 'category'], [level, 'level'], [kind && !kind.tab && kind, 'status']].filter(([on]) => on).map(([on, name]) => (
                   <li key={name}><button type="button" onClick={() => set(name)} aria-label={`Remove the filter ${on.name}`} className="flex h-8 items-center gap-1.5 rounded-full bg-ink pr-2.5 pl-3 text-[13px] text-white">{on.name}<Icon path={icons.close} className="size-3" /></button></li>
                 ))}
               </ul>
             )}
-          </header>
-
           <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-28 lg:pb-3">
             {days.map(([day, list]) => (
               <section key={day} aria-label={day}>
-                <h2 className="sticky top-0 z-10 bg-page px-3 pt-2.5 pb-1.5 text-[13px] leading-[18px] font-normal text-mute lg:bg-[#ebebeb]">{day}</h2>
+                <h2 className="sticky top-0 z-10 bg-paper px-3 pt-2.5 pb-1.5 text-[13px] leading-[18px] font-normal text-mute">{day}</h2>
                 <ul className="space-y-0.5">{list.map((e) => <Row key={e.id} email={e} active={current?.id === e.id} onClick={() => show(e.id)} />)}</ul>
               </section>
             ))}
@@ -161,6 +159,7 @@ export default function Inbox() {
             )}
             {kind?.id === 'reply' && replies.length > 0 && <Link to="/replies?show=sent" className="mx-3 mt-4 flex h-10 items-center gap-2 text-[13px] text-mute transition-colors hover:text-ink"><Icon path={icons.reply} />Sent and old replies</Link>}
           </div>
-    </Split>
+      </Pair>
+    </Window>
   )
 }

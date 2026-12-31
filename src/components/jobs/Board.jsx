@@ -94,7 +94,7 @@ export default function Board({ set, query, unread }) {
   return (
     <main className="flex min-h-0 flex-1 flex-col max-lg:overflow-y-auto">
       <Yes jobs={jobs} onOpen={open} />
-      <div className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto border-t border-line max-lg:min-h-fit max-lg:shrink-0 max-lg:pb-28 lg:snap-none">
+      <div className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto border-line max-lg:min-h-fit max-lg:shrink-0 max-lg:pb-28 lg:snap-none [&:not(:first-child)]:border-t">
         {columns.map(([id, stages]) => {
           const list = shown.filter((j) => stages.includes(j.status))
           const here = held && over === id && !stages.includes(held.status)

@@ -15,7 +15,7 @@ export default function RuleRow({ rule, first, onSwitch, onEdit, onUp, onRemove 
   const [asking, setAsking] = useState(false)
   const broken = isBroken(rule, shelf)
   return (
-    <motion.li layout initial={{ opacity: 0, y: 16 }} animate="rest" whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} whileHover="go" exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.35, ease }} className="relative rounded-[20px] bg-paper p-4 shadow-[0_1px_2px_rgb(15_15_15/0.06)] transition-shadow hover:shadow-float has-[[aria-expanded=true]]:z-20">
+    <motion.li layout initial={{ opacity: 0, y: 16 }} animate="rest" whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} whileHover="go" exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.35, ease }} className="relative bg-paper py-4 has-[[aria-expanded=true]]:z-20">
       <div className="flex items-start gap-3">
         <Switch on={rule.active} label={`${rule.name}: ${rule.active ? 'on' : 'off'}`} onChange={onSwitch} />
         <div className="min-w-0 flex-1">

@@ -68,3 +68,19 @@ input:autofill:focus {
   caret-color: var(--color-ink);
   box-shadow: inset 0 0 0 100px var(--color-paper) !important;
 }
+
+/* The loader of the dashboard, see components/app/Loader.jsx. */
+.loader path { stroke-dasharray: 1; }
+.loader-a { animation: loader-a 2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.loader-flap { transform-origin: 16px 18px; animation: loader-flap 2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.loader-line { animation: loader-line 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.loader-late { animation: loader-late 0.25s ease-out 0.18s backwards; }
+@keyframes loader-a { 0% { stroke-dashoffset: 1; } 35%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes loader-flap { 0%, 25% { stroke-dashoffset: 1; } 48% { stroke-dashoffset: 0; transform: none; } 58% { transform: scaleY(-0.6); } 68%, 75% { stroke-dashoffset: 0; transform: none; } 100% { stroke-dashoffset: -1; } }
+@keyframes loader-line { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
+@keyframes loader-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .loader-a, .loader-flap { animation: none; }
+  .loader-line { animation: loader-calm 2s ease-in-out infinite; width: 100%; }
+  @keyframes loader-calm { 50% { opacity: 0.3; } }
+}

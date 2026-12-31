@@ -12,7 +12,7 @@ import Reader from './Reader.jsx'
 
 const WIDTH = 'min(36rem, 46vw)'
 // These pages show their details at the right themselves, so the panel lies above them.
-const split = ['/inbox', '/jobs', '/replies']
+const split = ['/inbox', '/priority', '/jobs', '/replies']
 
 /* What the address asks for: ?peek=e12 is an email, ?peek=j3 a job, ?peek=ask the chat. */
 export function useSide() {

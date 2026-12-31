@@ -1,14 +1,16 @@
 import { Suspense, lazy, useEffect, useLayoutEffect } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { answers, cvAnswers } from '../lib/google.js'
+import { useFavicon } from '../lib/favicon.js'
+import { heatOf } from '../lib/inbox.js'
 import { AppProvider, useApp } from '../lib/store.jsx'
 import { notify } from './Toaster.jsx'
+import Loader from './app/Loader.jsx'
 import Menu from './app/Menu.jsx'
 import Safety from './app/Safety.jsx'
 import Side, { useSide } from './app/Side.jsx'
 import { primary } from './app/parts.jsx'
 import { useDesk } from './jobs/useDesk.js'
-import { LogoTile } from './ui.jsx'
 
 const ApplyDesk = lazy(() => import('./jobs/ApplyDesk.jsx'))
 
@@ -22,7 +24,8 @@ function Desk() {
 }
 
 function Frame() {
-  const { user, problem, load, readCv } = useApp()
+  const { user, emails, problem, load, readCv } = useApp()
+  useFavicon(emails.some((e) => heatOf(e) === 'now'))
   const side = useSide()
   const { pathname } = useLocation()
   // The dashboard has its own colors, see index.css. The mark goes away with the dashboard.
@@ -47,14 +50,14 @@ function Frame() {
       <main className="grid min-h-svh place-items-center px-5 text-center text-[14px] text-mute">
         {problem ? (
           <div role="alert"><p>{problem}</p><button type="button" onClick={load} className={`mt-4 ${primary}`}>Try again</button></div>
-        ) : <div role="status"><LogoTile className="mx-auto mb-4 size-12 animate-pulse rounded-[14px]" />Loading your emails</div>}
+        ) : <Loader now>Opening your mail</Loader>}
       </main>
     )
   }
   return (
     <div style={{ '--side': side.room }} className="flex h-svh flex-col lg:grid lg:grid-cols-[204px_minmax(0,1fr)]">
       <Menu />
-      <Safety at={pathname}><Suspense fallback={<main className="flex-1" />}><Outlet /></Suspense></Safety>
+      <Safety at={pathname}><Suspense fallback={<main className="flex min-h-0 flex-1"><Loader /></main>}><Outlet /></Suspense></Safety>
       <Safety beside at={pathname}><Side side={side} /></Safety>
       <Safety beside at={params.get('apply')}><Desk /></Safety>
     </div>

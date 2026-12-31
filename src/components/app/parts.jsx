@@ -1,8 +1,9 @@
 /* The building blocks of the signed-in pages. White, black and gray: black is for what can be pressed, cards are white.
    Color is a signal and nothing else: red is for now, orange is for soon. It always comes with an icon or a word.
    Pages show what to do. Explanations are folded, see Fold. */
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { Link } from 'react-router-dom'
 import { closeOf, dueWhen, leftOf, levelById } from '../../lib/inbox.js'
 import { ease } from '../motion.jsx'
 import { Icon, icons } from '../ui.jsx'
@@ -51,18 +52,71 @@ export function Fold({ name, icon, aside, open = false, className = '', children
   )
 }
 
-/* A list with what is open beside it, in one window like the one on the home page.
-   On phones the open thing covers the list, so `open` says if the user has picked something. */
-export function Split({ open, detail, children }) {
+/* The window of a page: one white sheet with one row on top. Its parts are divided by thin lines, not by boxes.
+   `views` and `tools` stand in the row on top. Without `plain`, the window scrolls as a whole and looks at its own width (@4xl). */
+export function Window({ name, views, tools, action, note, plain = false, covered = false, children }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-svh lg:p-3">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:grid-rows-[minmax(0,1fr)] lg:rounded-[1.6rem] lg:bg-[#ebebeb] lg:shadow-sheet">
-        <main className="relative flex min-h-0 flex-1 flex-col">{children}</main>
-        <div className={`bg-paper lg:relative lg:z-auto lg:flex lg:min-h-0 ${open ? 'fixed inset-0 z-40 flex' : 'hidden'}`}>{detail}</div>
+    <div className="flex min-h-0 flex-1 flex-col transition-[padding] duration-300 lg:h-svh lg:p-3 lg:pr-[calc(0.75rem+var(--side,0px)+min(0.75rem,var(--side,0px)))]">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-paper lg:rounded-[1.6rem] lg:shadow-sheet">
+        <header className={`flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-line px-4 pt-4 pb-3 lg:px-5 ${covered ? 'max-lg:hidden' : ''}`}>
+          <h1 className="text-[20px] leading-9 font-normal tracking-[-0.03em]">{name}</h1>
+          {views}
+          {tools}
+          {action && <div className="ml-auto flex items-center gap-2">{action}</div>}
+          {note && <p role="status" className="w-full text-[14px] leading-5 text-mute">{note}</p>}
+        </header>
+        {plain ? children : <main className="relative min-h-0 flex-1 overflow-y-auto pb-28 lg:pb-0"><div className="lg:@container">{children}</div></main>}
       </div>
     </div>
   )
 }
+
+/* The views of a page in the row on top. An option is { id, name, icon, badge, to }; with `to` it leads to another page. */
+export function Segments({ label, value, options, onPick, className = '' }) {
+  const group = useId()
+  return (
+    <div role="group" aria-label={label} className={`isolate order-last flex min-w-0 rounded-full bg-ink/[0.07] p-1 max-sm:w-full sm:order-none sm:ml-2 ${className}`}>
+      {options.map(({ id, name, icon, badge, to }) => {
+        const here = value === id
+        const look = `relative flex h-8 items-center justify-center gap-2 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors max-sm:flex-1 max-sm:px-1.5 ${here ? '' : 'text-mute hover:text-ink'}`
+        const inside = (
+          <>
+            {here && <motion.span layoutId={group} transition={{ type: 'spring', stiffness: 420, damping: 38 }} className="absolute inset-0 -z-10 rounded-full bg-paper shadow-[0_1px_2px_rgb(15_15_15/0.12)]" />}
+            {icon && <Icon path={icon} className="size-3.5 max-sm:hidden" />}{name}{badge}
+          </>
+        )
+        return to ? <Link key={id} to={to} aria-current={here ? 'page' : undefined} className={look}>{inside}</Link>
+          : <button key={id} type="button" aria-pressed={here} onClick={() => onPick(id)} className={look}>{inside}</button>
+      })}
+    </div>
+  )
+}
+
+/* The same things as a board or as a list. */
+export function Looks({ value, onPick }) {
+  return (
+    <div role="group" aria-label="Show as" className="flex shrink-0 rounded-full bg-ink/[0.07] p-1">
+      {[['board', 'Board', icons.board], ['list', 'List', icons.list]].map(([id, name, icon]) => <button key={id} type="button" aria-pressed={value === id} aria-label={name} title={name} onClick={() => onPick(id)} className={`grid h-8 w-10 place-items-center rounded-full transition-colors ${value === id ? 'bg-paper shadow-[0_1px_2px_rgb(15_15_15/0.12)]' : 'text-mute hover:text-ink'}`}><Icon path={icon} className="size-4" /></button>)}
+    </div>
+  )
+}
+
+/* A list with what is open beside it. On phones the open thing covers the list. */
+export function Pair({ open, detail, children }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.32fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <main className="relative flex min-h-0 flex-1 flex-col">{children}</main>
+      <div className={`border-line bg-paper lg:relative lg:z-auto lg:flex lg:min-h-0 lg:border-l ${open ? 'fixed inset-0 z-40 flex' : 'hidden'}`}>{detail}</div>
+    </div>
+  )
+}
+
+/* For a grid of parts on one sheet: every part gets a thin line at its right and below it, and no corners of its own. */
+export const cells = 'grid gap-px [&>*]:!rounded-none [&>*]:shadow-[1px_0_0_var(--color-line),0_1px_0_var(--color-line)]'
+/* The same as one white sheet on the gray ground. */
+export const sheet = `${cells} overflow-hidden rounded-[20px] bg-paper`
+/* The search field on a white sheet. */
+export const flatSearch = '[&_input]:h-9 [&_input]:bg-page [&_input]:shadow-none'
 /* The row of buttons above it. */
 export const bar = 'flex h-14 shrink-0 items-center gap-0.5 border-b border-line px-3 lg:px-4'
 
@@ -173,3 +227,4 @@ export function Rolling({ value, className = '' }) {
 }
 
 export const Nothing = ({ children, className = '' }) => <p className={`grid flex-1 place-items-center py-8 text-center text-[14px] leading-[21px] text-pretty text-mute ${className}`}>{children}</p>
+

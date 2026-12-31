@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Page } from '../components/app/parts.jsx'
+import { Window, cells } from '../components/app/parts.jsx'
 import { Data, Security, You } from '../components/settings/Account.jsx'
 import { Read, Send } from '../components/settings/Mailbox.jsx'
 import Sort from '../components/settings/Sort.jsx'
@@ -17,18 +17,18 @@ export default function Settings() {
   useEffect(() => { document.title = 'Settings | ARCMAIL' }, [])
   useEffect(() => { if (hash) go(hash.slice(1), 'instant') }, [hash])
   return (
-    <Page name="Settings" tabs={<Tabs at="settings" />}>
-      <div className="@4xl:grid @4xl:grid-cols-[9.5rem_minmax(0,1fr)] @4xl:gap-8">
-        <Way at={at} onGo={go} className="sticky top-8 hidden self-start @4xl:block" />
-        <div ref={parts} className="min-w-0 space-y-4">
+    <Window name="Settings" views={<Tabs at="settings" />}>
+      <div className="@4xl:grid @4xl:grid-cols-[13rem_minmax(0,1fr)]">
+        <Way at={at} onGo={go} className="sticky top-0 hidden self-start p-5 @4xl:block" />
+        <div ref={parts} className={`min-w-0 border-line @4xl:border-l ${cells}`}>
           <Read />
           <Sort />
           <Write />
-          <div className="grid gap-4 lg:grid-cols-2"><Send /><Tell /></div>
-          <div className="grid gap-4 lg:grid-cols-2"><You /><Security /></div>
+          <div className={`${cells} lg:grid-cols-2`}><Send /><Tell /></div>
+          <div className={`${cells} lg:grid-cols-2`}><You /><Security /></div>
           <Data />
         </div>
       </div>
-    </Page>
+    </Window>
   )
 }

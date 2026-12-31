@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Avatar from '../components/app/Avatar.jsx'
 import { ConnectGmail, GmailPill } from '../components/app/GmailAccount.jsx'
 import { Open } from '../components/app/Open.jsx'
-import { Due, Fact, Page, card, heading, quiet } from '../components/app/parts.jsx'
+import { Due, Fact, Page, card, heading, quiet, sheet } from '../components/app/parts.jsx'
 import { FitBars } from '../components/jobs/Fit.jsx'
 import Sign, { signOf } from '../components/jobs/Sign.jsx'
 import Briefing, { Start } from '../components/overview/Briefing.jsx'
@@ -45,11 +45,11 @@ function Jobs() {
               return <li key={s.id} className="relative"><span className={`mx-auto grid size-8 place-items-center rounded-full border-[1.5px] text-[13px] font-medium tabular-nums ${n ? 'border-ink bg-paper text-ink' : 'border-edge bg-paper text-mute'}`}>{n}</span><span className={`mt-1.5 block ${n ? 'font-medium' : 'text-mute'}`}>{s.name}</span></li>
             })}
           </ol>
-          <ul className="mt-4 space-y-1.5">
+          <ul className="mt-3 space-y-0.5">
             {first.map((j) => (
               <li key={j.id}>
-                <Open to={`/jobs?job=${j.id}`} className="flex items-center gap-3 rounded-[14px] bg-page p-2 pr-3 transition-colors hover:bg-well">
-                  <Avatar name={j.company} className="size-9 rounded-[10px] bg-white text-[14px]" />
+                <Open to={`/jobs?job=${j.id}`} className="flex items-center gap-3 -mx-2 rounded-[14px] p-2 transition-colors hover:bg-page">
+                  <Avatar name={j.company} className="size-9 rounded-[10px] text-[14px]" />
                   <span className="min-w-0 flex-1"><span className="block truncate text-[14px] leading-5 font-medium">{j.title}</span><span className="block truncate text-[13px] leading-[18px] text-mute">{j.company}</span></span>
                   {signOf(j, making) ? <Sign job={j} /> : j.open && j.fit ? <span className="flex shrink-0 items-end gap-2 text-[14px] leading-4 font-medium tabular-nums"><FitBars fit={j.fit} />{j.score !== null && `${j.score}%`}</span>
                     : j.due ? <Due email={{ deadline: j.due }} />
@@ -107,7 +107,7 @@ export default function Overview() {
         {read.length > 0 && <First />}
         {!read.length && jobs.length > 0 && <Jobs />}
         {read.length > 0 && (
-          <div className="grid gap-4 max-sm:order-1 @4xl:grid-cols-2">
+          <div className={`${sheet} max-sm:order-1 @4xl:grid-cols-2`}>
             <Card title="This week"><Week /></Card>
             <Jobs />
             <Card title="Every email finds its place" className="@4xl:col-span-2" aside={<Link to="/categories" className={all}>Edit</Link>}><SortFlow emails={read} /></Card>

@@ -33,7 +33,7 @@ export default function Timeline({ tasks }) {
   const shown = all ? dated : dated.slice(0, FEW)
 
   return (
-    <section aria-label="Your next deadlines" className={`mb-4 bg-paper ${card}`}>
+    <section aria-label="Your next deadlines" className={`bg-paper ${card}`}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={next.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <p className={`flex items-center gap-2.5 text-[34px] leading-10 tracking-[-0.045em] whitespace-nowrap tabular-nums ${close === 'soon' ? 'text-amber' : close ? 'text-red' : ''}`}><Icon path={icons.clock} className="size-7 [stroke-width:1.9]" />{leftOf(next.due, now)}</p>

@@ -5,6 +5,7 @@ import { working } from '../../lib/steps.js'
 import { useApp } from '../../lib/store.jsx'
 import { Icon, LogoTile, icons } from '../ui.jsx'
 import Avatar from './Avatar.jsx'
+import { mailHome } from '../mail/Head.jsx'
 import { Progress } from './parts.jsx'
 
 /* Four places, one for each reason to come here. `also` are pages that belong to one of them. */
@@ -16,6 +17,7 @@ const pages = [
 ]
 const settings = { to: '/settings', name: 'Settings', icon: icons.sliders, also: ['/categories', '/rules', '/activity'] }
 const spring = { type: 'spring', stiffness: 380, damping: 34 }
+const addressOf = (page) => (page.to === '/inbox' ? mailHome() : page.to)
 const isHere = (page, pathname) => pathname === page.to || Boolean(page.also?.includes(pathname))
 
 /* What waits on a page: [number, what it counts, if it is urgent]. Only one of them is red, so it means something. */
@@ -50,7 +52,7 @@ function SideMenu() {
               const badge = badges[p.to]
               return (
                 <li key={p.to}>
-                  <NavLink to={p.to} aria-current={here ? 'page' : undefined} className={`relative flex h-10 items-center gap-3 rounded-full px-3 text-[14px] transition-colors ${here ? 'font-medium text-ink' : 'text-soft hover:text-ink'}`}>
+                  <NavLink to={addressOf(p)} aria-current={here ? 'page' : undefined} className={`relative flex h-10 items-center gap-3 rounded-full px-3 text-[14px] transition-colors ${here ? 'font-medium text-ink' : 'text-soft hover:text-ink'}`}>
                     {here && <motion.span layoutId="menu" transition={spring} className="absolute inset-0 -z-10 rounded-full bg-well" />}
                     <Icon path={p.icon} className="size-[18px]" />{p.name}
                     {badge && <span title={`${badge[0]} ${badge[1]}`} className={`ml-auto min-w-5 rounded-[7px] px-1.5 text-center text-[12px] leading-5 font-medium tabular-nums ${badge[2] ? 'bg-red text-white' : 'text-mute'}`}>{badge[0]}<span className="sr-only"> {badge[1]}</span></span>}
@@ -91,7 +93,7 @@ function Dock() {
     const here = isHere(p, pathname)
     const badge = badges[p.to]
     return (
-      <NavLink key={p.to} to={p.to} aria-current={here ? 'page' : undefined} className={`${item} ${here ? 'font-medium text-ink' : 'text-mute'}`}>
+      <NavLink key={p.to} to={addressOf(p)} aria-current={here ? 'page' : undefined} className={`${item} ${here ? 'font-medium text-ink' : 'text-mute'}`}>
         {here && <motion.span layoutId="dock" transition={spring} className="absolute inset-0 -z-10 rounded-[1rem] bg-well" />}
         <span className="relative"><Icon path={p.icon} className="size-[19px]" />{badge?.[2] && <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-red px-1 text-center text-[10px] leading-4 font-medium text-white tabular-nums">{badge[0]}<span className="sr-only"> {badge[1]}</span></span>}</span>{p.name}
       </NavLink>

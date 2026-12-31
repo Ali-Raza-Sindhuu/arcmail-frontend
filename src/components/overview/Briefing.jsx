@@ -1,6 +1,7 @@
 import { count } from '../../lib/inbox.js'
 import { working } from '../../lib/steps.js'
 import { useApp } from '../../lib/store.jsx'
+import { Mark } from '../app/Loader.jsx'
 import { Open } from '../app/Open.jsx'
 import Popover from '../app/Popover.jsx'
 import { Progress, card, heading, primary, quiet } from '../app/parts.jsx'
@@ -16,7 +17,7 @@ export function Start() {
   return (
     <section aria-label="The agent" aria-busy={Boolean(busy)} className={`bg-paper ${card}`}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-        <LogoTile className={`size-10 rounded-[12px] ${busy ? 'animate-pulse' : ''}`} />
+        {busy ? <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-ink text-white"><Mark className="size-6" /></span> : <LogoTile className="size-10 rounded-[12px]" />}
         <div role="status" className="min-w-0 flex-1 basis-60">
           <h2 className={heading}>{busy ? working(step, gmail) : read ? `${count(waiting, 'email')} not read yet` : `Read ${count(emails.length, gmail ? 'email' : 'sample email')}`}</h2>
           {busy ? <p className="mt-0.5 text-[13px] leading-[18px] text-mute">Takes 1 to 3 minutes. Keep this page open.</p>

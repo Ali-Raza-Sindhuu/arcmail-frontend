@@ -7,7 +7,8 @@ import RunPicture from '../components/activity/RunPicture.jsx'
 import Sureness from '../components/activity/Sureness.jsx'
 import Unsure from '../components/activity/Unsure.jsx'
 import Choice from '../components/Choice.jsx'
-import { Page, card, heading, quiet } from '../components/app/parts.jsx'
+import Loader from '../components/app/Loader.jsx'
+import { Window, card, cells, heading, quiet } from '../components/app/parts.jsx'
 import { Levels, PerDay } from '../components/overview/charts.jsx'
 import Tabs from '../components/settings/Tabs.jsx'
 import { describeRun, isUnsure } from '../lib/activity.js'
@@ -61,17 +62,18 @@ export default function Activity() {
   const open = read.filter((e) => !e.done)
 
   return (
-    <Page name="Activity" lead={problem || (!log && 'One moment')} tabs={<Tabs at="activity" />} action={problem ? <button type="button" onClick={load} className={quiet}>Try again</button> : log && <Choice label="Show" ground="bg-well" options={[['runs', 'History'], ['numbers', 'Numbers']]} value={view} onPick={(id) => setParams(id === 'runs' ? {} : { show: id }, { replace: true })} />}>
+    <Window name="Settings" note={problem} views={<Tabs at="activity" />} action={problem ? <button type="button" onClick={load} className={quiet}>Try again</button> : log && <Choice label="Show" ground="bg-ink/[0.07]" className="!text-[13px] [&_button]:!h-8 [&_button]:!px-3.5" options={[['runs', 'History'], ['numbers', 'Numbers']]} value={view} onPick={(id) => setParams(id === 'runs' ? {} : { show: id }, { replace: true })} />}>
+      {!log && !problem && <Loader className="min-h-80" />}
       {log && (view === 'runs' ? (
-        <>
-          {emails.some(isUnsure) && <Unsure className="mb-4" />}
-          <div className="grid gap-4 @4xl:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className={cells}>
+          {emails.some(isUnsure) && <Unsure />}
+          <div className={`${cells} @4xl:grid-cols-[22rem_minmax(0,1fr)]`}>
             <RunList runs={runs} lostJobs={log.lost_jobs} current={current} onPick={(run) => setParams({ run }, { replace: true })} />
             {current && <RunPicture key={current.id} run={current} detail={details[current.id]} busy={busy} onRetry={{ inbox: () => startAgent(), jobs: () => startJobs() }[current.kind]} />}
           </div>
-        </>
+        </div>
       ) : (
-        <div className="grid gap-4 @4xl:grid-cols-2">
+        <div className={`${cells} @4xl:grid-cols-2`}>
           {read.length > 0 && (
             <>
               <section className={`flex flex-col bg-paper ${card}`}><h2 className={`mb-3 ${heading}`}>{count(open.length, 'open email')}</h2><Levels emails={open} /></section>
@@ -83,6 +85,6 @@ export default function Activity() {
           <Models models={log.models} runs={runs} provider={log.provider} className={read.length && log.exam ? '@4xl:col-span-2' : ''} />
         </div>
       ))}
-    </Page>
+    </Window>
   )
 }

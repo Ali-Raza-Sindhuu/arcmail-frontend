@@ -5,6 +5,7 @@ import { useApp } from '../../lib/store.jsx'
 import { notify } from '../Toaster.jsx'
 import { Close } from '../app/Open.jsx'
 import { bar, primary, quiet } from '../app/parts.jsx'
+import { Working } from '../app/Loader.jsx'
 import { Icon, icons } from '../ui.jsx'
 import Answer, { SourceRow } from './Answer.jsx'
 
@@ -83,7 +84,7 @@ export default function Chat() {
           {asked && <Answer turn={{ question: asked, steps: [], cards: [] }} />}
         </ol>
         <div aria-live="polite" className="space-y-2.5 pt-3">
-          {busy && <p className="flex items-center gap-2.5 text-[14px] leading-5 text-soft"><span className="size-2 animate-pulse rounded-full bg-ink" />{doing(steps.at(-1))}</p>}
+          {busy && <p className="flex items-center gap-2.5 text-[14px] leading-5 text-soft"><Working />{doing(steps.at(-1))}</p>}
           {problem && <p role="alert" className="flex gap-2.5 text-[14px] leading-5"><Icon path={icons.alert} className="mt-0.5 size-4 text-red" />{problem}</p>}
           {open && <p className="flex flex-wrap items-center gap-2.5 text-[14px] text-mute">{!problem && 'I did not get to an answer.'}<button type="button" onClick={() => ask(open)} className={`${quiet} !h-9 !text-[13px]`}><Icon path={icons.refresh} />Ask again</button></p>}
         </div>

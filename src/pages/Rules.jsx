@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { useSearchParams } from 'react-router-dom'
 import { notify } from '../components/Toaster.jsx'
-import { Nothing, Page, heading, quiet } from '../components/app/parts.jsx'
+import Loader from '../components/app/Loader.jsx'
+import { Nothing, Window, card, cells, heading, quiet } from '../components/app/parts.jsx'
 import Ideas from '../components/rules/Ideas.jsx'
 import RuleRow from '../components/rules/RuleRow.jsx'
 import RuleSheet from '../components/rules/RuleSheet.jsx'
@@ -89,19 +90,20 @@ export default function Rules() {
 
   const rules = data?.rules ?? []
   return (
-    <Page name="Rules" lead={problem || (!data && 'One moment')} tabs={<Tabs at="rules" />} action={problem && <button type="button" onClick={load} className={quiet}>Try again</button>}>
+    <Window name="Settings" note={problem} views={<Tabs at="rules" />} action={problem && <button type="button" onClick={load} className={quiet}>Try again</button>}>
+      {!data && !problem && <Loader className="min-h-80" />}
       {data && (
-        <>
-          <div className={`grid gap-4 ${data.ideas.length ? '@4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''}`}>
+        <div className={cells}>
+          <div className={`${cells} ${data.ideas.length ? '@4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''}`}>
             <Wish onAsk={ask} onByHand={() => setDraft(blank)} />
             {data.ideas.length > 0 && <Ideas ideas={data.ideas} onTake={(idea) => setDraft({ ...blank, made: true, name: idea.name, conditions: { ...blank.conditions, ...idea.conditions }, actions: { ...blank.actions, ...idea.actions } })} onDrop={(idea) => change('/rules/unwanted', 'POST', { key: idea.key }, 'That did not work')} />}
           </div>
-          <section className="mt-6">
+          <section className={card}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
               <h2 className={heading}>Your rules</h2>
               {rules.length > 1 && <p className="text-[13px] text-mute">The upper one counts more</p>}
             </div>
-            <ul className="mt-3 space-y-2.5 empty:hidden">
+            <ul className="mt-2 divide-y divide-line empty:hidden">
               <AnimatePresence initial={false} mode="popLayout">
                 {rules.map((rule, i) => (
                   <RuleRow
@@ -111,12 +113,12 @@ export default function Rules() {
                 ))}
               </AnimatePresence>
             </ul>
-            {!rules.length && <Nothing className="mt-3 rounded-[20px] border border-dashed border-edge !py-8">No rules yet</Nothing>}
+            {!rules.length && <Nothing className="!py-10">No rules yet</Nothing>}
             <p className="mt-4 flex items-center gap-2 text-[13px] leading-[19px] text-mute"><Icon path={icons.lock} className="size-4" />A rule never sends or deletes an email.</p>
           </section>
-        </>
+        </div>
       )}
       {draft && <RuleSheet rule={draft} onClose={() => setDraft(null)} onSave={save} />}
-    </Page>
+    </Window>
   )
 }

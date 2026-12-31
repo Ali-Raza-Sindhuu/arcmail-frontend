@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { examplesFor } from '../../lib/rules.js'
 import { useApp } from '../../lib/store.jsx'
 import { card, heading, primary } from '../app/parts.jsx'
+import { Working } from '../app/Loader.jsx'
 import { Icon, icons } from '../ui.jsx'
 
 /* The user says what they want, like to a person. `onAsk` makes a rule of it and answers with what is missing, if something is. */
@@ -38,7 +39,7 @@ export default function Wish({ onAsk, onByHand, className = '' }) {
         </div>
       </form>
       <div aria-live="polite">
-        {busy && <p className="mt-3 flex items-center gap-2.5 text-[14px] leading-5 text-soft"><span className="size-2 animate-pulse rounded-full bg-ink" />Making your rule</p>}
+        {busy && <p className="mt-3 flex items-center gap-2.5 text-[14px] leading-5 text-soft"><Working />Making your rule</p>}
         {problem && <p className="mt-3 flex gap-2.5 text-[14px] leading-5 "><Icon path={icons.alert} className="mt-0.5 size-4" />{problem}</p>}
       </div>
       {!busy && (

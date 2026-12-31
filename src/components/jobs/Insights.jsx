@@ -96,7 +96,7 @@ export default function Insights({ set }) {
   const box = 'min-w-0 border-t border-line px-4 py-5 lg:px-5'
   return (
     <main className="min-h-0 flex-1 overflow-y-auto pb-32 lg:pb-5">
-      <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="-mt-px grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <section className={`${box} lg:col-span-2`}>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
             <Rate name="Response rate" part={data.answered} all={data.applied} of="application" />

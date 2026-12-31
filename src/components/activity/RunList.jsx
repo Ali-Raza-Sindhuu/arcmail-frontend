@@ -4,6 +4,7 @@ import { working } from '../../lib/steps.js'
 import { useApp } from '../../lib/store.jsx'
 import Choice from '../Choice.jsx'
 import { Nothing, card, heading, quiet } from '../app/parts.jsx'
+import { Working } from '../app/Loader.jsx'
 import { Icon, icons } from '../ui.jsx'
 
 const pictures = { inbox: icons.mail, jobs: icons.jobs, reply: icons.pen, cv: icons.person, apply: icons.send, rule: icons.rules, style: icons.pen, ask: icons.chat }
@@ -35,7 +36,7 @@ export default function RunList({ runs, lostJobs, current, onPick }) {
     <section aria-label="History" className={`flex flex-col bg-paper @4xl:min-h-[31rem] ${card} !pb-3`}>
       <h2 className={heading}>History</h2>
       {step ? (
-        <p role="status" className="mt-4 flex items-center gap-3 rounded-[16px] bg-page p-3 text-[14px] leading-5 font-medium"><span aria-hidden="true" className="size-2.5 shrink-0 animate-pulse rounded-full bg-ink" />{working(step, user.gmail)}</p>
+        <p role="status" className="mt-4 flex items-center gap-3 rounded-[16px] bg-page p-3 text-[14px] leading-5 font-medium"><Working />{working(step, user.gmail)}</p>
       ) : (
         <div className="mt-2 empty:hidden">
           {waiting > 0 && <div className="mt-2 flex items-center gap-3 rounded-[16px] bg-page p-2.5 pl-3.5 text-[14px] leading-5"><span className="min-w-0 flex-1">{count(waiting, 'email waits', 'emails wait')} for me</span><button type="button" onClick={() => startAgent()} className={small}>Read {waiting === 1 ? 'it' : 'them'}</button></div>}

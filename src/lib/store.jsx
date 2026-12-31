@@ -135,6 +135,14 @@ export function AppProvider({ children }) {
         : [saved.done ? 'Marked as done' : 'Back in your list', before.subject, { done: before.done }]
     saidWithUndo(title, message, () => save('emails', saved, before, old))
   }
+  /* Ticks off a whole pile, or brings it back. One message for all of them, and one undo. */
+  const changeAll = async (ids, done) => {
+    const before = data.emails.filter((e) => ids.includes(e.id) && e.done !== done)
+    const saved = (await Promise.all(before.map((e) => save('emails', e, { ...e, done }, { done })))).filter(Boolean)
+    if (!saved.length) return
+    const undo = () => Promise.all(saved.map((e) => save('emails', e, { ...e, done: !done }, { done: !done })))
+    saidWithUndo(done ? `${count(saved.length, 'email')} done` : `${count(saved.length, 'email')} back in your list`, before.length > 1 ? listed([...new Set(before.map((e) => e.sender))].slice(0, 3)) : before[0].subject, undo)
+  }
   /* The same for a task, which may also be the next step of a job, or a job to apply for. */
   const changeTask = async (task, patch) => {
     if (task.kind === 'email') return change(task.id, patch)
@@ -701,7 +709,7 @@ export function AppProvider({ children }) {
 
   const value = {
     user, emails, jobs, replies, shelf, briefing: data.agent.briefing, runs: data.agent.runs, problem, load, refresh,
-    tasks: tasks.filter((t) => !t.done), doneTasks: tasks.filter((t) => t.done), change, changeTask, loadEmails, saveCategories, saveSettings, saveName, reload, deleteAccount, moveJob, removeJob, noteJob,
+    tasks: tasks.filter((t) => !t.done), doneTasks: tasks.filter((t) => t.done), change, changeAll, changeTask, loadEmails, saveCategories, saveSettings, saveName, reload, deleteAccount, moveJob, removeJob, noteJob,
     profile: data.profile, saveProfile, addSkill, removeProfile, matchJobs, readAd,
     writing, writeReply, saveReply, decide, stopSending,
     making, prepareApplication, saveApplication, changeApplication, decideApplication, setApplyTo, readingCv, readCv, dropCv,

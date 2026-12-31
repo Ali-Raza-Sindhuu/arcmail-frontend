@@ -8,6 +8,7 @@ import Choice from '../Choice.jsx'
 import { field } from '../app/CategoryEditor.jsx'
 import Sheet from '../app/Sheet.jsx'
 import { Switch, primary, quiet } from '../app/parts.jsx'
+import { Working } from '../app/Loader.jsx'
 import { Words } from '../jobs/ProfileForm.jsx'
 import { ease } from '../motion.jsx'
 import Avatar from '../app/Avatar.jsx'
@@ -104,7 +105,7 @@ function Trial({ state, trial, byAi, onAsk, on, onSwitch, offer, undo }) {
       </div>
     )
   }
-  if (state === 'busy') return <p role="status" className="flex items-center gap-2.5 rounded-[16px] border border-line p-4 text-[14px] leading-5 text-soft"><span className="size-2 animate-pulse rounded-full bg-ink" />{byAi ? 'The AI is reading your emails for this rule' : 'I look which emails fit'}</p>
+  if (state === 'busy') return <p role="status" className="flex items-center gap-2.5 rounded-[16px] border border-line p-4 text-[14px] leading-5 text-soft"><Working />{byAi ? 'The AI is reading your emails for this rule' : 'I look which emails fit'}</p>
   if (trial.problem) return <p role="alert" className="rounded-[16px] bg-well p-4 text-[14px] leading-5 text-ink">{trial.problem} <button type="button" onClick={onAsk} className="font-medium underline underline-offset-4">Try again</button></p>
   const found = trial.emails.map((id) => emails.find((e) => e.id === id)).filter(Boolean)
   const these = found.length === 1 ? 'this email' : `these ${found.length} emails`

@@ -28,7 +28,7 @@ export function useSaving() {
 /* One stop on the way of an email, or one thing about the account. */
 export function Part({ id, name, saved = false, ground = 'bg-paper', className = '', children }) {
   return (
-    <section id={id} aria-labelledby={`${id}-name`} className={`relative scroll-mt-5 ${ground} ${card} ${className}`}>
+    <section id={id} aria-labelledby={`${id}-name`} className={`relative lg:!p-6 ${ground} ${card} ${className}`}>
       <div className="flex items-start justify-between gap-4">
         <h2 id={`${id}-name`} className={heading}>{name}</h2>
         <span role="status" className="shrink-0 text-[13px] leading-6 font-medium">

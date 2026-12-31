@@ -29,7 +29,7 @@ export function useWay(box) {
       const parts = [...box.current.querySelectorAll('section[id]')]
       const edge = page.getBoundingClientRect().top + page.clientHeight * 0.4
       const end = page.scrollTop + page.clientHeight > page.scrollHeight - 8
-      setAt((end ? parts.at(-1) : parts.findLast((p) => p.getBoundingClientRect().top <= edge) ?? parts[0]).id)
+      setAt((page.scrollTop < 8 ? parts[0] : end ? parts.at(-1) : parts.findLast((p) => p.getBoundingClientRect().top <= edge) ?? parts[0]).id)
     }
     look()
     page.addEventListener('scroll', look, { passive: true })
@@ -53,7 +53,7 @@ export default function Way({ at, onGo, className = '' }) {
       <li key={s.id} className="relative pb-6 last:pb-0">
         {list === way && i < way.length - 1 && <span aria-hidden="true" className="absolute top-[2.4rem] bottom-0 left-[17px] w-px bg-edge" />}
         <button type="button" aria-current={here ? 'true' : undefined} onClick={() => onGo(s.id)} className={`group flex items-center rounded-full text-[14px] leading-5 transition-colors gap-3 ${here ? 'font-medium text-ink' : 'text-mute hover:text-ink'}`}>
-          <span className={`relative grid shrink-0 place-items-center transition-colors size-[34px] rounded-[11px] ${here ? 'bg-ink text-white' : 'bg-paper text-soft'}`}>
+          <span className={`relative grid shrink-0 place-items-center transition-colors size-[34px] rounded-[11px] ${here ? 'bg-ink text-white' : 'bg-page text-soft group-hover:bg-well'}`}>
             {here && <motion.span layoutId="way" transition={spring} className="absolute -inset-[3px] rounded-[14px] border border-ink" />}
             <Icon path={s.icon} className="size-4" />
           </span>
