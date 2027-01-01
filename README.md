@@ -2,6 +2,8 @@
 
 React, Vite and Tailwind CSS. Live at https://arcmail-frontend.vercel.app
 
+https://github.com/user-attachments/assets/7ed2deed-dd70-4789-bd8e-e96a0aff418a
+
     npm install
     npm run dev
 
